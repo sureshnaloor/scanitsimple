@@ -307,7 +307,7 @@ const QRCodePrint = () => {
                     fgColor="#000000"
                     level="H"
                     imageSettings={{
-                      src: '/images/logo.jpg',
+                      src: '/images/others/logo.jpg',
                       x: undefined,
                       y: undefined,
                       height: qrSize === 'small' ? QR_SIZES[qrSize].qrSize * 0.2 :

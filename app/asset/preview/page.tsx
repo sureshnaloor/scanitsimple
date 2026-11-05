@@ -22,7 +22,7 @@ export default function Home() {
             {/* Logo - fixed dimensions and removed fill property */}
             <div className="relative w-32 sm:w-40 md:w-48">
               <Image
-                src="/images/logo.jpg"
+                src="/images/others/logo.jpg"
                 alt="JAL Logo"
                 width={192}  // 48px * 4 for high resolution
                 height={80}  // Adjust based on your logo's aspect ratio

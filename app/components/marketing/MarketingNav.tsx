@@ -100,7 +100,7 @@ export function MarketingNav() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/epcora-mark.svg"
+              src="/images/others/epcora-mark.svg"
               alt="EPCORA logo"
               className="h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             />

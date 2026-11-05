@@ -164,7 +164,7 @@ export default function AssetPage({ params }: { params: { assetnumber: string } 
             {/* Logo */}
             <div className="relative w-20 sm:w-40 md:w-24">
               <Image
-                src="/images/logo.jpg"
+                src="/images/others/logo.jpg"
                 alt="JAL Logo"
                 width={60}
                 height={30}

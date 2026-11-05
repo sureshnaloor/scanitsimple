@@ -20,7 +20,7 @@ function Mark3D() {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={i}
-            src="/images/epcora-mark-dark.svg"
+            src="/images/others/epcora-mark-dark.svg"
             alt={i === 0 ? 'EPCORA' : ''}
             aria-hidden={i !== 0}
             draggable={false}
@@ -75,7 +75,7 @@ export function MarketingFooter() {
           <div className="mb-5 flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/epcora-mark-dark.svg"
+              src="/images/others/epcora-mark-dark.svg"
               alt="EPCORA logo"
               className="h-9 w-auto object-contain"
             />
