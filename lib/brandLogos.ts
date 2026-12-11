@@ -1,5 +1,5 @@
 export const BRAND_LOGOS = {
-  primary: '/images/logos/smarttags_logo_primary.svg',
+  primary: '/images/logos/scanitsimple.jpeg',
   animated: '/images/logos/smarttags_logo_animated.svg',
   gif: '/images/logos/smarttags_logo_3d_rotating.gif',
 } as const;

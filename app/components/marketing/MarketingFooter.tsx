@@ -20,8 +20,8 @@ function Mark3D() {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={i}
-            src="/images/others/epcora-mark-dark.svg"
-            alt={i === 0 ? 'EPCORA' : ''}
+            src="/images/logos/scanitsimple.jpeg"
+            alt={i === 0 ? 'ScanItSimple' : ''}
             aria-hidden={i !== 0}
             draggable={false}
             className="absolute inset-0 h-full w-full select-none"
@@ -75,9 +75,9 @@ export function MarketingFooter() {
           <div className="mb-5 flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/others/epcora-mark-dark.svg"
-              alt="EPCORA logo"
-              className="h-9 w-auto object-contain"
+              src="/images/logos/scanitsimple.jpeg"
+              alt="ScanItSimple logo"
+              className="h-14 w-auto max-w-[220px] object-contain"
             />
             <span className="font-display text-xl font-extrabold text-white">
               SmartTag<span className="text-gold">Scan</span>

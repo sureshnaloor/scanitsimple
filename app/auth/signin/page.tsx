@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Loader2, CheckCircle2, ArrowRight, QrCode, BarChart3, Shield, Mail, Lock } from 'lucide-react';
 import { AnimatedMeshBackground } from '@/app/components/effects/animated-mesh-background';
 import { TextReveal } from '@/app/components/effects/text-reveal';
-import SmartTagsLogo from '@/app/components/SmartTagsLogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,7 +58,12 @@ export default function SignInPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <SmartTagsLogo variant="primary" height={56} className="mx-auto mb-8" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logos/scanitsimple.jpeg"
+              alt="ScanItSimple"
+              className="mx-auto mb-8 h-auto max-h-28 w-full max-w-xs object-contain"
+            />
             <h2 className="text-h2 mb-4">
               <TextReveal text="Welcome Back" splitBy="word" />
             </h2>
@@ -99,7 +103,12 @@ export default function SignInPage() {
         >
           {/* Mobile logo */}
           <div className="lg:hidden mb-8 text-center">
-            <SmartTagsLogo variant="primary" height={48} className="mx-auto" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logos/scanitsimple.jpeg"
+              alt="ScanItSimple"
+              className="mx-auto h-auto max-h-20 w-full max-w-[240px] object-contain"
+            />
           </div>
 
           <div className="glass-card bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-xl rounded-2xl p-8 backdrop-blur-md relative overflow-hidden">

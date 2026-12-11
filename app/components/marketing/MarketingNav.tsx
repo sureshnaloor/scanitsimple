@@ -100,9 +100,9 @@ export function MarketingNav() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/images/others/epcora-mark.svg"
-              alt="EPCORA logo"
-              className="h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              src="/images/logos/scanitsimple.jpeg"
+              alt="ScanItSimple logo"
+              className="h-14 w-auto max-w-[220px] object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <div className="flex flex-col">
               <span className="font-display text-[22px] font-black leading-none tracking-[-0.02em] text-ink">

@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import ThemeSwitcher from './ThemeSwitcher';
-import SmartTagsLogo from './SmartTagsLogo';
 import { signIn, signOut, useSession } from 'next-auth/react';
 import { useState } from 'react';
 import { useNavigation, useHasMobileSublinks } from '@/app/contexts/NavigationContext';
@@ -126,12 +125,11 @@ export default function Header() {
     <header className={cn('sticky top-0 z-50 w-full shadow-sm', headerStyles.headerBg)}>
       <div className="w-full h-[72px] flex items-center justify-between px-4 lg:px-6">
         <div className="flex items-center shrink-0">
-          <SmartTagsLogo
-            variant="primary"
-            height={47}
-            priority
-            className="shrink-0"
-            imageClassName="max-w-[195px] sm:max-w-[221px]"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/logos/scanitsimple.jpeg"
+            alt="ScanItSimple"
+            className="h-[64px] w-auto max-w-[280px] object-contain sm:max-w-[320px]"
           />
         </div>
 
