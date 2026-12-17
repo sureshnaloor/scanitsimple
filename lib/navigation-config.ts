@@ -40,6 +40,7 @@ import type { ComponentType, SVGProps } from 'react';
 export type NavigationSection =
   | 'dashboard'
   | 'reports'
+  | 'qrPrint'
   | 'mme'
   | 'assets'
   | 'tools'
@@ -109,6 +110,7 @@ export const SIDEBAR_WIDTH = 220;
 export const mainNavItems: MainNavItem[] = [
   { name: 'Dashboard', href: '/dashboard', section: 'dashboard', icon: HomeIcon },
   { name: 'Reports', href: '/reports/active-calibrations', section: 'reports', icon: DocumentChartBarIcon },
+  { name: 'QR Print', href: '/qr-code-print', section: 'qrPrint', icon: QrCodeIcon },
   { name: 'MME', href: '/mme', section: 'mme', icon: BeakerIcon },
   { name: 'Assets', href: '/fixedasset', section: 'assets', icon: BuildingOfficeIcon },
   { name: 'Tools', href: '/tools', section: 'tools', icon: WrenchScrewdriverIcon },
@@ -122,6 +124,7 @@ export const mainNavItems: MainNavItem[] = [
 
 export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
   dashboard: [],
+  qrPrint: [],
   reports: withIconPalette([
     { name: 'Active Calibrations', href: '/reports/active-calibrations', icon: ChartBarIcon },
     { name: 'Expired Calibrations', href: '/reports/expired-calibrations', icon: ExclamationTriangleIcon },
@@ -223,6 +226,7 @@ export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
 export const sectionLabels: Record<NavigationSection, string> = {
   dashboard: 'Dashboard',
   reports: 'Reports',
+  qrPrint: 'QR Print',
   mme: 'MME',
   assets: 'Assets',
   tools: 'Tools',
@@ -239,6 +243,7 @@ export function getSectionFromPathname(pathname: string | null): NavigationSecti
 
   if (pathname === '/dashboard') return 'dashboard';
   if (pathname.startsWith('/reports')) return 'reports';
+  if (pathname === '/qr-code-print') return 'qrPrint';
   if (pathname.startsWith('/mme') || pathname.startsWith('/mme-')) return 'mme';
   if (
     pathname.startsWith('/fixedasset') ||

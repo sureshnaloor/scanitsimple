@@ -1,0 +1,109 @@
+.sheet {
+  --grid-columns: 1;
+  --grid-rows: 1;
+  --grid-gap: 0mm;
+  --qr-size: 165mm;
+  --label-font-size: 24pt;
+  --entity-font-size: 10pt;
+  --label-padding: 4mm;
+  --qr-color: #111827;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  padding: 8mm;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows), minmax(0, 1fr));
+  gap: var(--grid-gap);
+  overflow: hidden;
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 18px 50px rgba(15, 23, 42, 0.2);
+}
+
+.label {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--label-padding);
+  border: 0.35mm solid #64748b;
+  border-radius: 1.5mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5mm;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.qrCode {
+  display: block;
+  width: var(--qr-size);
+  height: var(--qr-size);
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+
+.entityType {
+  color: #475569;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: var(--entity-font-size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.labelId {
+  max-width: 100%;
+  color: var(--qr-color);
+  font-family: "Courier New", Courier, monospace;
+  font-size: var(--label-font-size);
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.previewClip {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.previewSheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.printSource {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 210mm;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.printSource .sheet {
+  box-shadow: none;
+}
+
+.sizeGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--mini-columns), 1fr);
+  gap: 2px;
+  width: 28px;
+  height: 28px;
+}
+
+.sizeGrid > span {
+  display: block;
+  border: 1px solid currentColor;
+  border-radius: 1px;
+  opacity: 0.75;
+}

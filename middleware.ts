@@ -20,7 +20,10 @@ const OPEN_API_PREFIXES = ["/api/auth/"];
 
 export default async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
+  const token = await getToken({
+    req,
+    secret: process.env.NEXTAUTH_SECRET || process.env.AUTH_SECRET,
+  });
 
   /* ------------------------------ API guard ------------------------------ */
   if (pathname.startsWith("/api/")) {
