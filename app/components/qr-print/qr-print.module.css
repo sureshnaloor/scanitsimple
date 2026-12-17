@@ -6,11 +6,12 @@
   --label-font-size: 24pt;
   --entity-font-size: 10pt;
   --label-padding: 4mm;
+  --page-padding: 12mm 10mm;
   --qr-color: #111827;
   box-sizing: border-box;
   width: 210mm;
   height: 297mm;
-  padding: 8mm;
+  padding: var(--page-padding);
   display: grid;
   grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   grid-template-rows: repeat(var(--grid-rows), minmax(0, 1fr));
