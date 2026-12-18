@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { connectToDatabase } from '@/lib/mongodb';
 import { NextResponse, NextRequest } from 'next/server';
 import { ObjectId, type Db } from 'mongodb';

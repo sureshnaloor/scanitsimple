@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // app/api/material-documents/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { jsPDF } from 'jspdf';

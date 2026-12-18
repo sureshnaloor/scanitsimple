@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import * as XLSX from 'xlsx';

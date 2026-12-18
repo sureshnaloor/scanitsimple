@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { connectToDatabase } from '@/lib/mongodb';
 import { ensureLocationCitySeeds } from '@/lib/locationCitySeeds';
 import { NextResponse, NextRequest } from 'next/server';

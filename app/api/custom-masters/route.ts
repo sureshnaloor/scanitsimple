@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 // app/api/custom-masters/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
