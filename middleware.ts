@@ -6,11 +6,20 @@ import { getAdminEmails } from "@/lib/admin-users";
  * Access model:
  *  - guest          : may VIEW every page (prices/values are masked as "***"
  *                     by the API layer). No create / update / delete.
- *  - signed-in user : may VIEW every page with real values.
+ *  - pending user   : registered but not yet approved. Cannot use the app.
+ *  - signed-in user : approved account. May VIEW every page with real values.
  *                     Still no create / update / delete.
  *  - admin          : signed in AND email present in the ADMIN_USERS env
- *                     variable. Only admins may call mutating API methods.
+ *                     variable. Full view / add / edit, and may approve users.
  */
+
+function tokenCanUseApp(token: { email?: string | null; isAdmin?: boolean; isApproved?: boolean } | null) {
+  if (!token) return false;
+  const email = token.email?.toLowerCase() || "";
+  const isAdmin = token.isAdmin === true || getAdminEmails().includes(email);
+  if (isAdmin) return true;
+  return token.isApproved === true;
+}
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -28,6 +37,13 @@ export default async function middleware(req: NextRequest) {
   /* ------------------------------ API guard ------------------------------ */
   if (pathname.startsWith("/api/")) {
     const isOpenApi = OPEN_API_PREFIXES.some((p) => pathname.startsWith(p));
+
+    if (!isOpenApi && token && !tokenCanUseApp(token)) {
+      return NextResponse.json(
+        { error: "Your account is pending admin approval." },
+        { status: 403 }
+      );
+    }
 
     if (!isOpenApi && MUTATION_METHODS.has(req.method)) {
       const email = ((token as any)?.email as string | undefined)?.toLowerCase() || "";
@@ -50,15 +66,18 @@ export default async function middleware(req: NextRequest) {
 
   /* ----------------------------- Auth pages ------------------------------ */
   if (pathname.startsWith("/auth")) {
-    if (token) {
+    if (tokenCanUseApp(token)) {
       return NextResponse.redirect(new URL("/", req.url));
     }
     return NextResponse.next();
   }
 
   /* --------------------------- Page routes ------------------------------- */
-  // Guests and signed-in users may both view every page. The API layer masks
+  // Guests and approved users may both view every page. The API layer masks
   // sensitive values for guests and the UI hides admin-only actions.
+  if (token && !tokenCanUseApp(token)) {
+    return NextResponse.redirect(new URL("/auth/pending-approval", req.url));
+  }
   return NextResponse.next();
 }
 

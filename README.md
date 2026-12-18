@@ -40,8 +40,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 This application includes a comprehensive authentication system with the following features:
 
 ### User Registration
-- Email-based registration (only @jalint.com.sa emails allowed)
-- Admin approval required for new accounts
+- Email-based registration (any email address)
+- Admin approval required before a new account can sign in (`ADMIN_USERS`)
 - Secure password hashing with bcrypt
 
 ### User Authentication
@@ -64,7 +64,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_app_password
-SMTP_FROM=noreply@jalint.com.sa
+SMTP_FROM=noreply@example.com
 ```
 
 **For Gmail setup:**

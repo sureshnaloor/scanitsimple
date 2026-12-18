@@ -24,12 +24,6 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!email.endsWith('@jalint.com.sa')) {
-      setError('Only @jalint.com.sa email addresses are allowed');
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
@@ -86,7 +80,7 @@ export default function ForgotPasswordPage() {
               className="w-full p-3 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
               required
               disabled={isLoading}
-              placeholder="your.email@jalint.com.sa"
+              placeholder="name@company.com"
             />
           </div>
 

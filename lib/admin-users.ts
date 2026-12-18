@@ -6,7 +6,8 @@
  *   ADMIN_USERS=["a@x.com","b@y.com"]      (JSON-style array)
  *   ADMIN_USERS="a@x.com, b@y.com"         (comma separated)
  *   ADMIN_USERS=a@x.com;b@y.com            (semicolon separated)
- * Only these users may create / update / delete data anywhere in the app.
+ * Only these users may create / update / delete data anywhere in the app,
+ * and only these users may approve newly registered accounts.
  */
 
 export function getAdminEmails(): string[] {

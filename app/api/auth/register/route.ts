@@ -1,21 +1,32 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { hash } from 'bcrypt';
+import { isAdminEmail } from '@/lib/admin-users';
+import { findAuthUserByEmail, isValidEmail, normalizeEmail } from '@/lib/auth-users';
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
+    const body = await req.json();
+    const email = normalizeEmail(body?.email);
+    const password = typeof body?.password === 'string' ? body.password : '';
 
-    if (!email.endsWith('@jalint.com.sa')) {
+    if (!isValidEmail(email)) {
       return NextResponse.json(
-        { error: 'Only @jalint.com.sa email addresses are allowed' },
+        { error: 'Enter a valid email address' },
+        { status: 400 }
+      );
+    }
+
+    if (!password) {
+      return NextResponse.json(
+        { error: 'Password is required' },
         { status: 400 }
       );
     }
 
     const { db } = await connectToDatabase();
-    
-    const existingUser = await db.collection('authusers').findOne({ email });
+
+    const existingUser = await findAuthUserByEmail(db, email);
     if (existingUser) {
       return NextResponse.json(
         { error: 'User already exists' },
@@ -24,18 +35,22 @@ export async function POST(req: Request) {
     }
 
     const hashedPassword = await hash(password, 12);
+    const admin = isAdminEmail(email);
 
     await db.collection('authusers').insertOne({
       email,
       password: hashedPassword,
-      isApproved: false,
-      role: 'user',
+      isApproved: admin,
+      role: admin ? 'admin' : 'user',
       createdAt: new Date(),
     });
 
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Registration successful. Please wait for admin approval.' 
+    return NextResponse.json({
+      success: true,
+      approved: admin,
+      message: admin
+        ? 'Registration successful. You can sign in.'
+        : 'Registration successful. Please wait for admin approval.',
     });
 
   } catch (error) {

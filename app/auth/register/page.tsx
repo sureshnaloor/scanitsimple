@@ -14,11 +14,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!email.endsWith('@jalint.com.sa')) {
-      setError('Only @jalint.com.sa email addresses are allowed');
-      return;
-    }
+    setError('');
 
     try {
       const res = await fetch('/api/auth/register', {
@@ -27,10 +23,10 @@ export default function RegisterPage() {
         body: JSON.stringify({ email, password }),
       });
 
+      const data = await res.json();
       if (res.ok) {
-        router.push('/auth/pending-approval');
+        router.push(data.approved ? '/auth/signin' : '/auth/pending-approval');
       } else {
-        const data = await res.json();
         throw new Error(data.error);
       }
     } catch (error) {
@@ -73,8 +69,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full p-2 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="name@company.com"
               required
             />
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Any email address can register. An administrator must approve the account before you can sign in.
+            </p>
           </div>
           <div className="mb-6">
             <label className="block text-gray-700 dark:text-gray-300 mb-2">Password</label>

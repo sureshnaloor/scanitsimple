@@ -1,24 +1,17 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { getAppBaseUrl } from '@/lib/ensureAuthEnv';
+import { findAuthUserByEmail, isValidEmail, normalizeEmail } from '@/lib/auth-users';
 import { randomBytes } from 'crypto';
 import nodemailer from 'nodemailer';
 
 export async function POST(req: Request) {
   try {
-    const { email } = await req.json();
+    const email = normalizeEmail((await req.json())?.email);
 
-    // Validation
-    if (!email) {
+    if (!isValidEmail(email)) {
       return NextResponse.json(
-        { error: 'Email is required' },
-        { status: 400 }
-      );
-    }
-
-    if (!email.endsWith('@jalint.com.sa')) {
-      return NextResponse.json(
-        { error: 'Only @jalint.com.sa email addresses are allowed' },
+        { error: 'Enter a valid email address' },
         { status: 400 }
       );
     }
@@ -27,7 +20,7 @@ export async function POST(req: Request) {
     const { db } = await connectToDatabase();
     
     // Check if user exists
-    const user = await db.collection('authusers').findOne({ email });
+    const user = await findAuthUserByEmail(db, email);
     
     if (!user) {
       // Don't reveal if user exists or not for security
@@ -43,7 +36,7 @@ export async function POST(req: Request) {
 
     // Store reset token in database
     await db.collection('authusers').updateOne(
-      { email },
+      { _id: user._id },
       { 
         $set: { 
           resetToken,
@@ -69,8 +62,8 @@ export async function POST(req: Request) {
 
     // Email content
     const mailOptions = {
-      from: process.env.SMTP_FROM || 'noreply@jalint.com.sa',
-      to: email,
+      from: process.env.SMTP_FROM || process.env.SMTP_USER || 'noreply@localhost',
+      to: user.email,
       subject: 'Password Reset Request - Asset Tags',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">

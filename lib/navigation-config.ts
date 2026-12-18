@@ -216,6 +216,7 @@ export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
     { name: 'AI Natural Language Query', href: '/ai-agent', icon: SparklesIcon },
   ]),
   admin: withIconPalette([
+    { name: 'User Approvals', href: '/admin/users', icon: UserGroupIcon },
     { name: 'Projects', href: '/admin/projects', icon: CubeIcon },
     { name: 'Locations', href: '/admin/locations', icon: BuildingOfficeIcon },
     { name: 'Custom Fields', href: '/admin/custom-fields', icon: AdjustmentsHorizontalIcon },

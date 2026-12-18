@@ -4,12 +4,12 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../[...nextauth]/auth';
+import { isAdminEmail } from '@/lib/admin-users';
 
 export async function GET() {
   try {
-    // Check authentication
     const session = await getServerSession(authOptions);
-    
+
     if (!session) {
       return NextResponse.json(
         { error: 'Unauthorized: sign in before using this feature' },
@@ -17,18 +17,26 @@ export async function GET() {
       );
     }
 
-    // Connect to database
+    const actorIsAdmin =
+      (session.user as { isAdmin?: boolean } | undefined)?.isAdmin === true ||
+      isAdminEmail(session.user?.email);
+
+    if (!actorIsAdmin) {
+      return NextResponse.json(
+        { error: 'Forbidden - Admin access required' },
+        { status: 403 }
+      );
+    }
+
     const { db } = await connectToDatabase();
-    
-    // Fetch users
+
     const users = await db.collection('authusers')
       .find({})
-      .project({ password: 0 }) // Exclude password field
+      .project({ password: 0, resetToken: 0, resetTokenExpiry: 0 })
+      .sort({ createdAt: -1 })
       .toArray();
 
-    // Return response
     return NextResponse.json(users);
-
   } catch (error) {
     console.error('Error fetching users:', error);
     return NextResponse.json(

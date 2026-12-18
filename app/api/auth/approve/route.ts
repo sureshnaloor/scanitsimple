@@ -5,12 +5,12 @@ import { getServerSession } from 'next-auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
+import { isAdminEmail } from '@/lib/admin-users';
 
 export async function PUT(request: Request) {
   try {
-    // Check authentication
     const session = await getServerSession(authOptions);
-    
+
     if (!session) {
       return NextResponse.json(
         { error: 'Unauthorized: sign in before using this feature' },
@@ -18,50 +18,54 @@ export async function PUT(request: Request) {
       );
     }
 
-    // Check if user is admin
-    if ((session.user as any)?.role !== 'admin') {
+    const actorIsAdmin =
+      (session.user as { isAdmin?: boolean } | undefined)?.isAdmin === true ||
+      isAdminEmail(session.user?.email);
+
+    if (!actorIsAdmin) {
       return NextResponse.json(
         { error: 'Forbidden - Admin access required' },
         { status: 403 }
       );
     }
 
-    // Get user ID from request body
     const body = await request.json();
     const { userId } = body;
+    const approve = body.isApproved !== false;
 
-    if (!userId) {
+    if (!userId || !ObjectId.isValid(userId)) {
       return NextResponse.json(
         { error: 'User ID is required' },
         { status: 400 }
       );
     }
 
-    // Connect to database
     const { db } = await connectToDatabase();
-    
-    // Update user approval status
-    const result = await db.collection('authusers').updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: { isApproved: true } }
-    );
+    const target = await db.collection('authusers').findOne({ _id: new ObjectId(userId) });
 
-    if (result.matchedCount === 0) {
+    if (!target) {
       return NextResponse.json(
         { error: 'User not found' },
         { status: 404 }
       );
     }
 
-    console.log('Session:', session);
-    console.log('User role:', (session.user as any)?.role);
-    console.log('Request body:', body);
+    if (!approve && isAdminEmail(target.email)) {
+      return NextResponse.json(
+        { error: 'The admin account cannot be revoked' },
+        { status: 400 }
+      );
+    }
+
+    await db.collection('authusers').updateOne(
+      { _id: target._id },
+      { $set: { isApproved: approve, updatedAt: new Date() } }
+    );
 
     return NextResponse.json({
-      message: 'User approved successfully',
-      success: true
+      message: approve ? 'User approved successfully' : 'User approval revoked',
+      success: true,
     });
-
   } catch (error) {
     console.error('Error approving user:', error);
     return NextResponse.json(
