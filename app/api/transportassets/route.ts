@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'transportasset';
+const COLLECTION = 'assets';
 
 function normalizeText(value: unknown) {
   if (value === null || value === undefined) return '';
@@ -85,11 +85,11 @@ export async function GET(request: Request) {
     const hasName = assetName.length >= 2;
 
     if (!hasNum && !hasName) {
-      const all = await collection.find({}).sort({ assetnumber: 1 }).toArray();
+      const all = await collection.find({ rootCategory: 'Transport' }).sort({ assetnumber: 1 }).toArray();
       return apiJson(all);
     }
 
-    const query: Record<string, unknown> = {};
+    const query: Record<string, unknown> = { rootCategory: 'Transport' };
     if (hasNum) {
       query.assetnumber = { $regex: assetNumber, $options: 'i' };
     }
@@ -146,7 +146,20 @@ export async function POST(request: Request) {
       chassisNumber: doc.chassisNumber || '',
       engineNumber: doc.engineNumber || '',
       vehicleModel: doc.vehicleModel || '',
-      modelYear: doc.modelYear ?? null
+      modelYear: doc.modelYear ?? null,
+      isMme: false,
+      rootCategory: 'Transport',
+      schemaVersion: 3,
+      attributes: {
+        plateNumber: doc.plateNumber || '',
+        chassisNumber: doc.chassisNumber || '',
+        engineNumber: doc.engineNumber || '',
+        vehicleModel: doc.vehicleModel || '',
+        modelYear: doc.modelYear ?? null
+      },
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     };
 
     const result = await collection.insertOne(insertDoc);

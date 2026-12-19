@@ -5,7 +5,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PORTABLE_TYPES } from '@/lib/portableAssetTypes';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'portableasset';
+const COLLECTION = 'assets';
 
 function normalizeText(value: unknown) {
   if (value === null || value === undefined) return '';
@@ -100,11 +100,11 @@ export async function GET(request: Request) {
     const hasName = assetName.length >= 2;
 
     if (!hasNum && !hasName) {
-      const all = await collection.find({}).sort({ assetnumber: 1 }).toArray();
+      const all = await collection.find({ rootCategory: 'Portable Housing Unit' }).sort({ assetnumber: 1 }).toArray();
       return apiJson(all);
     }
 
-    const query: Record<string, unknown> = {};
+    const query: Record<string, unknown> = { rootCategory: 'Portable Housing Unit' };
     if (hasNum) {
       query.assetnumber = { $regex: assetNumber, $options: 'i' };
     }
@@ -158,7 +158,14 @@ export async function POST(request: Request) {
       location: doc.location || '',
       department: doc.department || '',
       portableType: doc.portableType || '',
-      installationLocation: doc.installationLocation || ''
+      installationLocation: doc.installationLocation || '',
+      isMme: false,
+      rootCategory: 'Portable Housing Unit',
+      schemaVersion: 3,
+      attributes: { portableType: doc.portableType || '', installationLocation: doc.installationLocation || '' },
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     };
 
     const result = await collection.insertOne(insertDoc);

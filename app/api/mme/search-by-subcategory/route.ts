@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       }
     };
 
-    const assets = await targetDb.collection('equipmentandtools').find(query).toArray();
+    const assets = await targetDb.collection('assets').find({ ...query, isMme: true }).toArray();
 
     const filteredAssets = assets.filter(asset => {
       const value = asset[fieldName];

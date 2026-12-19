@@ -1,13 +1,21 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
-import { Employee, PPEApiResponse } from '@/types/ppe';
+import { PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
+import { employeeLookupSearchFilter, serializeEmployee } from '@/lib/employee-schema';
+import { loadEmployeeLocationOptions } from '@/lib/employee-repository';
+import {
+  employeeLocationFilter,
+  employeeLocationTypeAliases,
+  normalizeEmployeeLocationType,
+  resolveEmployeeLocation,
+} from '@/lib/employee-locations';
+import type { Employee } from '@/types/employee';
 
-// GET - Search employees with minimum 3 characters for name search
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -16,67 +24,63 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    // Support both 'q' and 'search' query parameters for backward compatibility
-    const search = searchParams.get('search') || searchParams.get('q') || '';
-    const limit = parseInt(searchParams.get('limit') || '50');
-
-    // Debug logging
-    console.log('Employee search API called:', { 
-      search, 
-      searchLength: search.length,
-      isNumeric: /^\d+$/.test(search),
-      limit, 
-      url: request.url,
-      allParams: Object.fromEntries(searchParams.entries())
-    });
-
-    if (!search || search.trim() === '') {
-      console.log('Validation failed: search term is empty');
-      return apiJson(
-        { success: false, error: 'Search term is required' },
-        { status: 400 }
-      );
+    const search = (searchParams.get('search') || searchParams.get('q') || '').trim();
+    const requestedLimit = Number(searchParams.get('limit') ?? '50');
+    const location = (searchParams.get('location') ?? '').trim();
+    const rawLocationType = (searchParams.get('locationType') ?? '').trim();
+    const locationType = normalizeEmployeeLocationType(rawLocationType);
+    if (!Number.isInteger(requestedLimit) || requestedLimit < 1) {
+      return apiJson({ success: false, error: 'Limit must be a positive integer' }, { status: 400 });
+    }
+    const limit = Math.min(requestedLimit, 100);
+    if ((rawLocationType && !locationType) || (location && !locationType)) {
+      return apiJson({ success: false, error: 'A valid locationType is required for location filtering' }, { status: 400 });
     }
 
-    // For name search, require minimum 3 characters (reduced from 5 for better UX)
-    // For numeric search, allow any length
-    if (search.length < 3 && !/^\d+$/.test(search)) {
-      console.log('Validation failed: search term too short', { search, length: search.length });
-      return apiJson(
-        { success: false, error: `Minimum 3 characters required for name search. Received: "${search}" (${search.length} chars)` },
-        { status: 400 }
-      );
+    if (!search && !locationType) {
+      return apiJson({ success: false, error: 'Search term is required' }, { status: 400 });
     }
 
     const { db } = await connectToDatabase();
-    const collection = db.collection('employees');
-
-    // Build query
-    let query: any = {
-      active: { $ne: 'N' } // Only active employees
-    };
-
-    if (/^\d+$/.test(search)) {
-      // If search is numeric, search by employee number
-      query.empno = { $regex: search, $options: 'i' };
-    } else {
-      // If search is text, search by name (minimum 3 characters already validated)
-      query.empname = { $regex: search, $options: 'i' };
+    const clauses: Record<string, unknown>[] = [
+      { active: { $ne: 'N' } },
+      { 'employment.status': { $nin: ['inactive', 'terminated'] } },
+      employeeLookupSearchFilter(search),
+    ];
+    if (locationType && location) {
+      const options = await loadEmployeeLocationOptions(db);
+      const selected = resolveEmployeeLocation(options, location, locationType);
+      if (!selected) {
+        return apiJson({ success: false, error: 'Selected location does not exist for this location type' }, { status: 400 });
+      }
+      clauses.push(employeeLocationFilter(selected));
+    } else if (locationType) {
+      const types = employeeLocationTypeAliases(locationType);
+      clauses.push({ $or: [
+        { 'employment.locationType': { $in: types } },
+        { $and: [
+          { 'employment.locationType': { $in: [null] } },
+          { locationType: { $in: types } },
+        ] },
+      ] });
     }
+    const employees = (
+      await db
+        .collection('employees')
+        .find({ $and: clauses })
+        .sort({ empname: 1 })
+        .limit(limit)
+        .toArray()
+    )
+      .map((doc) => serializeEmployee(doc as Record<string, unknown>))
+      .filter((employee): employee is Employee => employee !== null);
 
-    // Get results
-    const employees = await collection
-      .find(query)
-      .sort({ empname: 1 })
-      .limit(limit)
-      .toArray();
-
-    const response: PPEApiResponse<any> = {
+    const response: PPEApiResponse<{ records: Employee[]; total: number }> = {
       success: true,
       data: {
         records: employees,
-        total: employees.length
-      }
+        total: employees.length,
+      },
     };
 
     return apiJson(response);

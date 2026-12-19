@@ -1,155 +1,56 @@
-import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { apiJson } from '@/lib/api-response';
+import { apiGuestJson, apiJson } from '@/lib/api-response';
+import { getAccessContext } from '@/lib/access-control';
+import { AssetRecordError, getAssetRecordState, saveAssetRecord } from '@/lib/asset-records';
+import type { Session } from 'next-auth';
 
-// GET custody records for specific asset
-export async function GET(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
+export const dynamic = 'force-dynamic';
+type Context = { params: { assetnumber: string } };
+
+export async function GET(_request: Request, { params }: Context) {
   try {
-    console.log('Fetching custody for asset:', params.assetnumber);
-    
     const { db } = await connectToDatabase();
-    const custodyRecords = await db
-      .collection('equipmentcustody')
-      .find({ assetnumber: params.assetnumber })
-      .sort({ custodyfrom: -1 }) // Sort by custody date, newest first
-      .toArray();
-
-    if (!custodyRecords.length) {
-      return apiJson(
-        { error: 'No custody records found' },
-        { status: 404 }
-      );
-    }
-
-    console.log('Found custody records:', custodyRecords.length);
-    return apiJson(custodyRecords);
+    const { current, history } = await getAssetRecordState(db, params.assetnumber, 'custody');
+    return apiGuestJson(current ? [current, ...history] : history);
   } catch (error) {
     console.error('Failed to fetch custody records:', error);
-    return apiJson(
-      { error: 'Failed to fetch custody records' },
-      { status: 500 }
-    );
+    return apiJson({ error: 'Failed to fetch custody records' }, { status: 500 });
   }
 }
 
-// PUT (update) custody record
-export async function PUT(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
+async function mutate(request: Request, { params }: Context, method: 'POST' | 'PUT' | 'DELETE') {
   try {
-    const body = await request.json();
-    const { db } = await connectToDatabase();
-    
-    const result = await db.collection('equipmentcustody').updateOne(
-      { assetnumber: params.assetnumber },
-      { 
-        $set: {
-          ...body,
-          custodyfrom: new Date(body.custodyfrom), // Ensure date is properly formatted
-          custodyto: body.custodyto ? new Date(body.custodyto) : null,
-          documentnumber: body.documentnumber || null // Handle gatepass document number
-        }
-      }
-    );
-
-    if (result.matchedCount === 0) {
-      return apiJson(
-        { error: 'Custody record not found' },
-        { status: 404 }
-      );
+    const access = await getAccessContext();
+    if (!access.isSignedIn) return apiJson({ error: 'Sign in to edit custody details' }, { status: 401 });
+    const text = await request.text();
+    let input: unknown = {};
+    try {
+      input = text.trim() ? JSON.parse(text) : {};
+    } catch {
+      return apiJson({ error: 'Request body must be valid JSON' }, { status: 400 });
     }
-
-    return apiJson(result);
-  } catch (error) {
-    console.error('Failed to update custody record:', error);
-    return apiJson(
-      { error: 'Failed to update custody record' },
-      { status: 500 }
-    );
-  }
-}
-
-// DELETE custody record
-export async function DELETE(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
-  try {
-    const { db } = await connectToDatabase();
-    const result = await db.collection('equipmentcustody').deleteOne({
-      assetnumber: params.assetnumber
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return apiJson({ error: 'Request body must be an object' }, { status: 400 });
+    }
+    const url = new URL(request.url);
+    const body = input as Record<string, unknown>;
+    body._id ??= url.searchParams.get('id') || url.searchParams.get('_id');
+    const { db, client } = await connectToDatabase();
+    const saved = await saveAssetRecord(db, client, params.assetnumber, 'custody', {
+      method,
+      input: body,
+      expectedVersion: request.headers.get('if-match') || url.searchParams.get('_version'),
+      idempotencyKey: request.headers.get('idempotency-key'),
+      actor: (access.session as Session | null)?.user?.email || '',
     });
-
-    if (result.deletedCount === 0) {
-      return apiJson(
-        { error: 'Custody record not found' },
-        { status: 404 }
-      );
-    }
-
-    return apiJson(result);
+    return apiJson(saved);
   } catch (error) {
-    console.error('Failed to delete custody record:', error);
-    return apiJson(
-      { error: 'Failed to delete custody record' },
-      { status: 500 }
-    );
+    if (error instanceof AssetRecordError) return apiJson({ error: error.message }, { status: error.status });
+    console.error('Failed to save custody record:', error);
+    return apiJson({ error: 'Failed to save custody record' }, { status: 500 });
   }
 }
 
-// POST new custody record
-export async function POST(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
-  try {
-    const body = await request.json();
-    const { db } = await connectToDatabase();
-    
-    // Check if there's an active custody (no custodyto date)
-    const activeCustody = await db
-      .collection('equipmentcustody')
-      .findOne({ 
-        assetnumber: params.assetnumber,
-        custodyto: null
-      });
-
-    if (activeCustody) {
-      return apiJson(
-        { error: 'Asset already has an active custody record' },
-        { status: 400 }
-      );
-    }
-
-    // Insert new custody record
-    const result = await db.collection('equipmentcustody').insertOne({
-      ...body,
-      assetnumber: params.assetnumber,
-      custodyfrom: new Date(body.custodyfrom),
-      custodyto: body.custodyto ? new Date(body.custodyto) : null,
-      documentnumber: body.documentnumber || null, // Handle gatepass document number
-      createdat: new Date(),
-    });
-
-    if (!result.acknowledged) {
-      throw new Error('Failed to create custody record');
-    }
-
-    // Fetch and return the created record
-    const newCustody = await db
-      .collection('equipmentcustody')
-      .findOne({ _id: result.insertedId });
-
-    return apiJson(newCustody);
-  } catch (error) {
-    console.error('Failed to create custody record:', error);
-    return apiJson(
-      { error: 'Failed to create custody record' },
-      { status: 500 }
-    );
-  }
-} 
+export async function POST(request: Request, context: Context) { return mutate(request, context, 'POST'); }
+export async function PUT(request: Request, context: Context) { return mutate(request, context, 'PUT'); }
+export async function DELETE(request: Request, context: Context) { return mutate(request, context, 'DELETE'); }

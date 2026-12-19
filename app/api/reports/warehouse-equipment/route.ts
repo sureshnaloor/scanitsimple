@@ -23,7 +23,7 @@ export async function GET(request: Request) {
                 },
                 {
                     $lookup: {
-                        from: 'equipmentandtools',
+                        from: 'assets',
                         localField: 'assetnumber',
                         foreignField: 'assetnumber',
                         as: 'equipmentDetails'

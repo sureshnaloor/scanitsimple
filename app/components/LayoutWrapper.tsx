@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Sidebar from './Sidebar';
 import MobileNavDrawer from './navigation/MobileNavDrawer';
 import { isMarketingRoute } from '@/lib/design-tokens';
+import { isPublicAssetViewPath } from '@/lib/public-asset-routes';
 import { SIDEBAR_WIDTH } from '@/lib/navigation-config';
 
 interface LayoutWrapperProps {
@@ -57,7 +58,9 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
     !pathname.startsWith('/auth') &&
     !pathname.match(/^\/asset\/[^\/]+$/) &&
     !isFixedAssetAssetDetailPath(pathname) &&
-    !pathname.match(/^\/tools\/[^\/]+$/);
+    !pathname.match(/^\/tools\/[^\/]+$/) &&
+    !isPublicAssetViewPath(pathname) &&
+    !pathname.match(/^\/assets\/(?!categories$|unidentified$)[^/]+\/edit$/);
 
   if (!shouldShowSidebar) {
     return <>{children}</>;

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'facilityasset';
+const COLLECTION = 'assets';
 
 function normalizeText(value: unknown) {
   if (value === null || value === undefined) return '';
@@ -67,11 +67,11 @@ export async function GET(request: Request) {
     const hasName = assetName.length >= 2;
 
     if (!hasNum && !hasName) {
-      const all = await collection.find({}).sort({ assetnumber: 1 }).toArray();
+      const all = await collection.find({ rootCategory: 'Facility' }).sort({ assetnumber: 1 }).toArray();
       return apiJson(all);
     }
 
-    const query: Record<string, unknown> = {};
+    const query: Record<string, unknown> = { rootCategory: 'Facility' };
     if (hasNum) {
       query.assetnumber = { $regex: assetNumber, $options: 'i' };
     }
@@ -129,7 +129,14 @@ export async function POST(request: Request) {
       amcCompanyName: '',
       amcContactPhone: '',
       amcContactPersonName: '',
-      amcTollFreeNumber: ''
+      amcTollFreeNumber: '',
+      isMme: false,
+      rootCategory: 'Facility',
+      schemaVersion: 3,
+      attributes: {},
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     };
 
     const result = await collection.insertOne(insertDoc);

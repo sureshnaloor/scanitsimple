@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getAccessContext, maskSensitiveData } from '@/lib/access-control';
+import { getAccessContext, maskGuestSensitiveData, maskSensitiveData } from '@/lib/access-control';
 
 /**
  * Drop-in replacement for NextResponse.json used by API route handlers.
@@ -16,5 +16,15 @@ export async function apiJson(data: unknown, init?: ResponseInit) {
   } catch {
     // If session resolution fails, fail safe and mask everything.
     return NextResponse.json(maskSensitiveData(data), init);
+  }
+}
+
+/** Guest responses also hide custody, calibration, notes, and maintenance details. */
+export async function apiGuestJson(data: unknown, init?: ResponseInit) {
+  try {
+    const { isGuest } = await getAccessContext();
+    return NextResponse.json(isGuest ? maskGuestSensitiveData(data) : data, init);
+  } catch {
+    return NextResponse.json(maskGuestSensitiveData(data), init);
   }
 }

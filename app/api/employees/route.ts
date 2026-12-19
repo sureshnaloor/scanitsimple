@@ -1,38 +1,28 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
-import { Employee, EmployeeInsert, PPEApiResponse } from '@/types/ppe';
+import { PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
+import {
+  employeeNameMatchRank,
+  employeeNameSearchFilter,
+  employeeSearchFilter,
+  serializeEmployee,
+} from '@/lib/employee-schema';
+import {
+  buildEmployeeDocument,
+  findDuplicateIdentityDocument,
+  toEmployeeWriteDoc,
+  validateDepartmentAndDesignation,
+  validateEmployeeLocation,
+  validateManagerEmployee,
+} from '@/lib/employee-repository';
+import { rentalEmployeeFilter } from '@/lib/rental-identity';
+import type { Employee } from '@/types/employee';
 
-async function validateDepartmentAndDesignation(
-  department: unknown,
-  designation: unknown
-): Promise<string | null> {
-  const departmentName = String(department ?? '').trim();
-  const designationName = String(designation ?? '').trim();
-  const { db } = await connectToDatabase();
-
-  if (departmentName) {
-    const existingDepartment = await db.collection('departments').findOne({ name: departmentName });
-    if (!existingDepartment) {
-      return 'Selected department does not exist';
-    }
-  }
-
-  if (designationName) {
-    const existingDesignation = await db.collection('designations').findOne({ name: designationName });
-    if (!existingDesignation) {
-      return 'Selected designation does not exist';
-    }
-  }
-
-  return null;
-}
-
-// GET - Fetch all employees
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -45,48 +35,55 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '10');
     const search = searchParams.get('search') || '';
     const empnoOnly = searchParams.get('empno_only') === 'true';
+    const nameOnly = searchParams.get('name_only') === 'true';
     const active = searchParams.get('active');
+    const workforce = searchParams.get('workforce');
 
     const { db } = await connectToDatabase();
     const collection = db.collection('employees');
 
-    // Build query
-    let query: any = {};
+    let query: Record<string, unknown> = { ...rentalEmployeeFilter(workforce) };
     if (search) {
-      if (empnoOnly) {
-        // Exact match for employee number when empno_only is true
-        query.empno = search;
-      } else {
-        // General search across multiple fields
-        query.$or = [
-          { empname: { $regex: search, $options: 'i' } },
-          { empno: { $regex: search, $options: 'i' } },
-          { department: { $regex: search, $options: 'i' } },
-          { designation: { $regex: search, $options: 'i' } }
-        ];
-      }
+      query = {
+        ...query,
+        ...(nameOnly ? employeeNameSearchFilter(search) : employeeSearchFilter(search, empnoOnly)),
+      };
     }
     if (active !== null && active !== undefined) {
       if (active === 'true') {
-        query.active = { $ne: 'N' }; // Active employees (Y or null)
+        query.active = { $ne: 'N' };
       } else if (active === 'false') {
-        query.active = 'N'; // Inactive employees
+        query.active = 'N';
       }
     }
 
-    // Get total count
     const total = await collection.countDocuments(query);
-
-    // Get paginated results
     const skip = (page - 1) * limit;
-    const employees = await collection
+    const employees = (await collection
       .find(query)
       .sort({ empname: 1 })
-      .skip(skip)
-      .limit(limit)
-      .toArray();
+      .skip(nameOnly && search ? 0 : skip)
+      .limit(nameOnly && search ? Math.max(limit, total) : limit)
+      .toArray())
+      .map((doc) => serializeEmployee(doc as Record<string, unknown>))
+      .filter((employee): employee is Employee => employee !== null);
 
-    const response: PPEApiResponse<any> = {
+    if (nameOnly && search) {
+      employees.sort((left, right) => {
+        const rankDiff =
+          employeeNameMatchRank(left.empname, search) - employeeNameMatchRank(right.empname, search);
+        if (rankDiff !== 0) {
+          return rankDiff;
+        }
+        return left.empname.localeCompare(right.empname);
+      });
+      employees.splice(limit);
+    }
+
+    const response: PPEApiResponse<{
+      records: Employee[];
+      pagination: { total: number; page: number; limit: number; totalPages: number };
+    }> = {
       success: true,
       data: {
         records: employees,
@@ -94,9 +91,9 @@ export async function GET(request: NextRequest) {
           total,
           page,
           limit,
-          totalPages: Math.ceil(total / limit)
-        }
-      }
+          totalPages: Math.ceil(total / limit),
+        },
+      },
     };
 
     return apiJson(response);
@@ -109,7 +106,6 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST - Create new employee
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -118,26 +114,38 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { empno, empname, department, designation, email, phone } = body;
-
-    // Validate required fields
-    if (!empno || !empname) {
-      return apiJson(
-        { success: false, error: 'Employee number and name are required' },
-        { status: 400 }
-      );
+    const { employee, error } = buildEmployeeDocument(body, {
+      createdBy: session.user.email,
+    });
+    if (error || !employee) {
+      return apiJson({ success: false, error: error || 'Invalid employee payload' }, { status: 400 });
     }
 
-    const validationError = await validateDepartmentAndDesignation(department, designation);
+    const { db } = await connectToDatabase();
+    const locationError = await validateEmployeeLocation(db, employee);
+    if (locationError) {
+      return apiJson({ success: false, error: locationError }, { status: 400 });
+    }
+    const validationError = await validateDepartmentAndDesignation(
+      db,
+      employee.department,
+      employee.designation
+    );
     if (validationError) {
       return apiJson({ success: false, error: validationError }, { status: 400 });
     }
 
-    const { db } = await connectToDatabase();
-    const collection = db.collection('employees');
+    const managerError = await validateManagerEmployee(
+      db,
+      employee.empno,
+      employee.employment?.managerEmpno
+    );
+    if (managerError) {
+      return apiJson({ success: false, error: managerError }, { status: 400 });
+    }
 
-    // Check if employee number already exists
-    const existingEmployee = await collection.findOne({ empno }) as Employee | null;
+    const collection = db.collection('employees');
+    const existingEmployee = await collection.findOne({ empno: employee.empno });
     if (existingEmployee) {
       return apiJson(
         { success: false, error: 'Employee number already exists' },
@@ -145,24 +153,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const newEmployee: EmployeeInsert = {
-      empno,
-      empname,
-      department,
-      designation,
-      email,
-      phone,
-      active: 'Y', // Default to active
-      createdAt: new Date(),
-      createdBy: session.user!.email!
-    };
+    const duplicateIdentity = await findDuplicateIdentityDocument(collection, employee);
+    if (duplicateIdentity) {
+      return apiJson({ success: false, error: duplicateIdentity }, { status: 400 });
+    }
 
-    const result = await collection.insertOne(newEmployee);
-
+    const result = await collection.insertOne(toEmployeeWriteDoc(employee));
     const response: PPEApiResponse<Employee> = {
       success: true,
-      data: { ...newEmployee, _id: result.insertedId.toString() },
-      message: 'Employee created successfully'
+      data: { ...employee, _id: result.insertedId.toString() },
+      message: 'Employee created successfully',
     };
 
     return apiJson(response, { status: 201 });

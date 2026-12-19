@@ -47,7 +47,7 @@ export async function GET(request: Request) {
                 // Lookup equipment details
                 {
                     $lookup: {
-                        from: 'equipmentandtools',
+                        from: 'assets',
                         localField: '_id',
                         foreignField: 'assetnumber',
                         as: 'equipmentDetails'

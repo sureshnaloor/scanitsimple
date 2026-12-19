@@ -46,7 +46,7 @@ export async function GET(request: Request) {
       };
     }
 
-    const assets = await targetDb.collection('fixedassets').find(query).toArray();
+    const assets = await targetDb.collection('assets').find({ ...query, isMme: { $ne: true } }).toArray();
 
     return apiJson(assets);
   } catch (err) {

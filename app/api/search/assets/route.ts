@@ -27,10 +27,11 @@ export async function GET(request: Request) {
         const { db } = await connectToDatabase();
         
         // Determine source collection
-        const sourceCollection = assetType === 'fixed_assets' ? 'fixedassets' : 'equipmentandtools';
+        const sourceCollection = 'assets';
+        const kindMatch = assetType === 'fixed_assets' ? { isMme: { $ne: true } } : { isMme: true };
         
         // Build base match conditions for value and date filters
-        const baseMatch: any = {};
+        const baseMatch: any = { ...kindMatch };
         
         if (minValue || maxValue) {
             baseMatch.acquiredvalue = {};

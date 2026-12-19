@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'softwareasset';
+const COLLECTION = 'assets';
 
 type BulkSoftwareAssetRow = {
   assetnumber: string;
@@ -180,7 +180,14 @@ export async function POST(request: Request) {
       acquiredvalue: row.acquiredvalue ?? null,
       acquireddate: row.acquireddate ? new Date(row.acquireddate) : null,
       location: row.location || '',
-      department: row.department || ''
+      department: row.department || '',
+      isMme: false,
+      rootCategory: 'Software',
+      schemaVersion: 3,
+      attributes: {},
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     }));
 
     const result = await collection.insertMany(insertDocs);

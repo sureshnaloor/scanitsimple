@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { isMarketingRoute } from '@/lib/design-tokens';
+import { isPublicAssetViewPath } from '@/lib/public-asset-routes';
 import { MarketingLayout } from './marketing/MarketingLayout';
 import Header from './Header';
 import Footer from './Footer';
@@ -13,6 +14,7 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
   const { data: session, status } = useSession();
   const isMarketing = isMarketingRoute(pathname);
   const isAuthRoute = pathname ? pathname.startsWith('/auth') : false;
+  const isPublicAssetView = isPublicAssetViewPath(pathname);
 
   // Marketing pages remain fully accessible to guests
   if (isMarketing) {
@@ -30,6 +32,18 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
       <div className="min-h-screen flex items-center justify-center bg-[#0B1120]">
         <div className="w-10 h-10 border-4 border-teal-500/20 border-t-teal-400 rounded-full animate-spin" />
       </div>
+    );
+  }
+
+  // Public asset / MME / tool view pages are reachable from QR codes without login.
+  // Guests see the same layout; sensitive values are masked by the API and UI.
+  if ((status === 'unauthenticated' || !session) && isPublicAssetView) {
+    return (
+      <>
+        <Header />
+        {children}
+        <Footer />
+      </>
     );
   }
 

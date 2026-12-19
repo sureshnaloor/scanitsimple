@@ -163,7 +163,7 @@ Your task is to analyze the user's plain-English question and generate a SAFE, O
 
 RULES:
 1. ONLY generate read operations: "aggregate", "find", "countDocuments", or "distinct".
-2. Target the correct collection(s). Use '$lookup' in aggregation pipelines if joining across collections (e.g. equipmentandtools with equipmentcustody or equipmentcalibcertificates).
+2. Target the correct collection(s). Use '$lookup' in aggregation pipelines if joining across collections (e.g. assets with equipmentcustody or equipmentcalibcertificates). Filter MME with isMme: true.
 3. For date filters (e.g. year 2026), use standard ISO date strings like "2026-01-01T00:00:00.000Z" (they are automatically converted to BSON Dates at runtime).
 4. When the user asks to "display all", "list", or "show items/records", prefer "find" or a listing pipeline. When they ask for counts, summaries, or charts, use "$group" aggregation.
 5. Pay close attention to any LEARNED QUERY MEMORY above.

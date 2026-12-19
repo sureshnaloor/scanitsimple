@@ -47,8 +47,8 @@ export async function GET() {
     const som = startOfMonth(now);
     const soon = new Date(now.getTime() + 30 * 86400000);
 
-    const mmeCol = db.collection('equipmentandtools');
-    const fixedCol = db.collection('fixedassets');
+    const mmeCol = db.collection('assets');
+    const fixedCol = db.collection('assets');
     const custodyCol = db.collection('equipmentcustody');
     const calibCol = db.collection('equipmentcalibcertificates');
     const ppeCol = db.collection('ppe-records');
@@ -64,22 +64,22 @@ export async function GET() {
       addedMme,
       addedFixed,
     ] = await Promise.all([
-      mmeCol.countDocuments({}),
-      fixedCol.countDocuments({}),
+      mmeCol.countDocuments({ isMme: true }),
+      fixedCol.countDocuments({ isMme: { $ne: true } }),
       mmeCol
-        .aggregate([{ $group: { _id: '$assetstatus', value: { $sum: 1 } } }])
+        .aggregate([{ $match: { isMme: true } }, { $group: { _id: '$assetstatus', value: { $sum: 1 } } }])
         .toArray(),
       fixedCol
-        .aggregate([{ $group: { _id: '$assetstatus', value: { $sum: 1 } } }])
+        .aggregate([{ $match: { isMme: { $ne: true } } }, { $group: { _id: '$assetstatus', value: { $sum: 1 } } }])
         .toArray(),
       mmeCol
-        .aggregate([{ $group: { _id: '$assetcategory', value: { $sum: 1 } } }])
+        .aggregate([{ $match: { isMme: true } }, { $group: { _id: '$assetcategory', value: { $sum: 1 } } }])
         .toArray(),
       fixedCol
-        .aggregate([{ $group: { _id: '$assetcategory', value: { $sum: 1 } } }])
+        .aggregate([{ $match: { isMme: { $ne: true } } }, { $group: { _id: '$assetcategory', value: { $sum: 1 } } }])
         .toArray(),
-      mmeCol.countDocuments({ acquireddate: { $gte: som } }).catch(() => 0),
-      fixedCol.countDocuments({ acquireddate: { $gte: som } }).catch(() => 0),
+      mmeCol.countDocuments({ isMme: true, acquireddate: { $gte: som } }).catch(() => 0),
+      fixedCol.countDocuments({ isMme: { $ne: true }, acquireddate: { $gte: som } }).catch(() => 0),
     ]);
 
     const statusMap = new Map<string, number>();
@@ -164,7 +164,7 @@ export async function GET() {
         { $limit: 10 },
         {
           $lookup: {
-            from: 'equipmentandtools',
+            from: 'assets',
             localField: '_id',
             foreignField: 'assetnumber',
             as: 'mme',
@@ -172,7 +172,7 @@ export async function GET() {
         },
         {
           $lookup: {
-            from: 'fixedassets',
+            from: 'assets',
             localField: '_id',
             foreignField: 'assetnumber',
             as: 'fx',

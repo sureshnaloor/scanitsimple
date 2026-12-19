@@ -1,19 +1,11 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { ObjectId } from 'mongodb';
 import { authOptions } from '../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
-
-function normalizeName(value: unknown) {
-  return String(value ?? '').trim();
-}
-
-function normalizeKey(value: string) {
-  return value.trim().toLowerCase();
-}
+import { createOrgNode, deleteOrgNode, listOrgNodes, updateOrgNode } from '@/lib/org-master';
 
 export async function GET() {
   try {
@@ -23,8 +15,8 @@ export async function GET() {
     }
 
     const { db } = await connectToDatabase();
-    const departments = await db.collection('departments').find({}).sort({ name: 1 }).toArray();
-    return apiJson({ success: true, data: departments });
+    const { nodes, tree } = await listOrgNodes(db, 'departments');
+    return apiJson({ success: true, data: nodes, tree });
   } catch (error) {
     console.error('Error fetching departments:', error);
     return apiJson({ success: false, error: 'Failed to fetch departments' }, { status: 500 });
@@ -39,33 +31,14 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const name = normalizeName(body?.name);
-    if (!name) {
-      return apiJson({ success: false, error: 'Department name is required' }, { status: 400 });
-    }
-
-    const nameKey = normalizeKey(name);
     const { db } = await connectToDatabase();
-    const collection = db.collection('departments');
-
-    const existing = await collection.findOne({ nameKey });
-    if (existing) {
-      return apiJson({ success: false, error: 'Department already exists' }, { status: 400 });
+    const result = await createOrgNode(db, 'departments', body, session.user.email);
+    if (result.error) {
+      return apiJson({ success: false, error: result.error }, { status: result.status });
     }
 
-    const now = new Date();
-    const newDepartment = {
-      name,
-      nameKey,
-      createdAt: now,
-      createdBy: session.user.email,
-      updatedAt: now,
-      updatedBy: session.user.email
-    };
-
-    const result = await collection.insertOne(newDepartment);
     return apiJson(
-      { success: true, data: { ...newDepartment, _id: result.insertedId }, message: 'Department created successfully' },
+      { success: true, data: result.data, message: 'Department created successfully' },
       { status: 201 }
     );
   } catch (error) {
@@ -82,34 +55,13 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const id = String(body?._id ?? '').trim();
-    const name = normalizeName(body?.name);
-    if (!id || !name) {
-      return apiJson({ success: false, error: 'Department ID and name are required' }, { status: 400 });
-    }
-
-    const nameKey = normalizeKey(name);
     const { db } = await connectToDatabase();
-    const collection = db.collection('departments');
-
-    const duplicate = await collection.findOne({ nameKey, _id: { $ne: new ObjectId(id) } });
-    if (duplicate) {
-      return apiJson({ success: false, error: 'Department already exists' }, { status: 400 });
+    const result = await updateOrgNode(db, 'departments', body, session.user.email);
+    if (result.error) {
+      return apiJson({ success: false, error: result.error }, { status: result.status });
     }
 
-    const updateDoc = {
-      name,
-      nameKey,
-      updatedAt: new Date(),
-      updatedBy: session.user.email
-    };
-
-    const result = await collection.updateOne({ _id: new ObjectId(id) }, { $set: updateDoc });
-    if (result.matchedCount === 0) {
-      return apiJson({ success: false, error: 'Department not found' }, { status: 404 });
-    }
-
-    return apiJson({ success: true, message: 'Department updated successfully' });
+    return apiJson({ success: true, data: result.data, message: 'Department updated successfully' });
   } catch (error) {
     console.error('Error updating department:', error);
     return apiJson({ success: false, error: 'Failed to update department' }, { status: 500 });
@@ -124,16 +76,10 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    if (!id) {
-      return apiJson({ success: false, error: 'Department ID is required' }, { status: 400 });
-    }
-
     const { db } = await connectToDatabase();
-    const collection = db.collection('departments');
-    const result = await collection.deleteOne({ _id: new ObjectId(id) });
-    if (result.deletedCount === 0) {
-      return apiJson({ success: false, error: 'Department not found' }, { status: 404 });
+    const result = await deleteOrgNode(db, 'departments', searchParams.get('id'));
+    if (result.error) {
+      return apiJson({ success: false, error: result.error }, { status: result.status });
     }
 
     return apiJson({ success: true, message: 'Department deleted successfully' });

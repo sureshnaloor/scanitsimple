@@ -17,13 +17,11 @@ export async function GET() {
     const { db } = await connectToDatabase();
 
     const uncalibratedEquipment = await db
-      .collection('equipmentandtools')
+      .collection('assets')
       .aggregate([
         {
           $match: {
-            assetnumber: {
-              $regex: '^5',
-            },
+            isMme: true,
           },
         },
         {

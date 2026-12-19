@@ -1,182 +1,56 @@
-import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { ObjectId } from 'mongodb';
-import { apiJson } from '@/lib/api-response';
+import { apiGuestJson, apiJson } from '@/lib/api-response';
+import { getAccessContext } from '@/lib/access-control';
+import { AssetRecordError, getAssetRecordState, saveAssetRecord } from '@/lib/asset-records';
+import type { Session } from 'next-auth';
 
-function parseOptionalDate(value: unknown): Date | null {
-  if (value === null || value === undefined || value === '') return null;
-  const d = value instanceof Date ? value : new Date(value as string);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+export const dynamic = 'force-dynamic';
+type Context = { params: { assetnumber: string } };
 
-function normalizeCalibrationPayload(input: Record<string, unknown>) {
-  const req = (input.calibrationRequired as string) || 'Required';
-  if (req === 'Not Required') {
-    return {
-      ...input,
-      calibrationRequired: 'Not Required',
-      idleCalibrationDuration: '',
-      idlePeriodFrom: null,
-      idlePeriodTo: null,
-    };
-  }
-  return {
-    ...input,
-    calibrationRequired: 'Required',
-    idleCalibrationDuration: String(input.idleCalibrationDuration ?? '').trim(),
-    idlePeriodFrom: parseOptionalDate(input.idlePeriodFrom),
-    idlePeriodTo: parseOptionalDate(input.idlePeriodTo),
-  };
-}
-
-// GET calibrations for specific asset
-export async function GET(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
+export async function GET(_request: Request, { params }: Context) {
   try {
     const { db } = await connectToDatabase();
-    const calibrations = await db
-      .collection('equipmentcalibcertificates')
-      .find({ assetnumber: params.assetnumber })
-      .sort({ calibrationtodate: -1 })
-      .toArray();
-
-    console.log('Fetched calibrations:', JSON.stringify(calibrations, null, 2));
-
-    if (!calibrations.length) {
-      return apiJson([]);
-    }
-
-    return apiJson(calibrations);
+    const { current, history } = await getAssetRecordState(db, params.assetnumber, 'calibration');
+    return apiGuestJson(current ? [current, ...history] : history);
   } catch (error) {
     console.error('Failed to fetch calibrations:', error);
-    return apiJson(
-      { error: 'Failed to fetch calibrations' },
-      { status: 500 }
-    );
+    return apiJson({ error: 'Failed to fetch calibrations' }, { status: 500 });
   }
 }
 
-// PUT (update) calibration
-export async function PUT(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
+async function mutate(request: Request, { params }: Context, method: 'POST' | 'PUT' | 'DELETE') {
   try {
-    const body = await request.json();
-    const { db } = await connectToDatabase();
-    
-    // Ensure we have an _id to update the specific calibration
-    if (!body._id) {
-      return apiJson(
-        { error: 'Calibration ID is required' },
-        { status: 400 }
-      );
+    const access = await getAccessContext();
+    if (!access.isSignedIn) return apiJson({ error: 'Sign in to edit calibration details' }, { status: 401 });
+    const text = await request.text();
+    let input: unknown = {};
+    try {
+      input = text.trim() ? JSON.parse(text) : {};
+    } catch {
+      return apiJson({ error: 'Request body must be valid JSON' }, { status: 400 });
     }
-
-    // Remove _id from the update body since MongoDB doesn't allow modifying _id
-    const { _id, ...updateData } = body;
-    const normalizedUpdateData = normalizeCalibrationPayload(updateData as Record<string, unknown>);
-    
-    const result = await db.collection('equipmentcalibcertificates').updateOne(
-      { 
-        _id: new ObjectId(_id),
-        assetnumber: params.assetnumber // Keep this as additional validation
-      },
-      { $set: normalizedUpdateData }
-    );
-
-    if (result.matchedCount === 0) {
-      return apiJson(
-        { error: 'Calibration not found' },
-        { status: 404 }
-      );
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return apiJson({ error: 'Request body must be an object' }, { status: 400 });
     }
-
-    // Fetch and return the updated document
-    const updatedCalibration = await db
-      .collection('equipmentcalibcertificates')
-      .findOne({ _id: new ObjectId(_id) });
-
-    return apiJson(updatedCalibration);
-  } catch (error) {
-    console.error('Failed to update calibration:', error);
-    return apiJson(
-      { error: 'Failed to update calibration' },
-      { status: 500 }
-    );
-  }
-}
-
-// DELETE calibration
-export async function DELETE(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
-  try {
-    const { db } = await connectToDatabase();
-    const result = await db.collection('equipmentcalibcertificates').deleteOne({
-      assetnumber: params.assetnumber
+    const url = new URL(request.url);
+    const body = input as Record<string, unknown>;
+    body._id ??= url.searchParams.get('id') || url.searchParams.get('_id');
+    const { db, client } = await connectToDatabase();
+    const saved = await saveAssetRecord(db, client, params.assetnumber, 'calibration', {
+      method,
+      input: body,
+      expectedVersion: request.headers.get('if-match') || url.searchParams.get('_version'),
+      idempotencyKey: request.headers.get('idempotency-key'),
+      actor: (access.session as Session | null)?.user?.email || '',
     });
-
-    if (result.deletedCount === 0) {
-      return apiJson(
-        { error: 'Calibration not found' },
-        { status: 404 }
-      );
-    }
-
-    return apiJson(result);
+    return apiJson(saved);
   } catch (error) {
-    console.error('Failed to delete calibration:', error);
-    return apiJson(
-      { error: 'Failed to delete calibration' },
-      { status: 500 }
-    );
+    if (error instanceof AssetRecordError) return apiJson({ error: error.message }, { status: error.status });
+    console.error('Failed to save calibration:', error);
+    return apiJson({ error: 'Failed to save calibration' }, { status: 500 });
   }
 }
 
-// POST new calibration
-export async function POST(
-  request: Request,
-  { params }: { params: { assetnumber: string } }
-) {
-  try {
-    const body = await request.json();
-    console.log('Received POST body:', body);
-    console.log('Asset number from params:', params.assetnumber);
-
-    const { db } = await connectToDatabase();
-    
-    const newCalibration = {
-      ...normalizeCalibrationPayload(body as Record<string, unknown>),
-      assetnumber: params.assetnumber,
-      createdat: new Date(),
-    };
-    console.log('Attempting to insert:', newCalibration);
-
-    const result = await db
-      .collection('equipmentcalibcertificates')
-      .insertOne(newCalibration);
-
-    console.log('Insert result:', result);
-
-    if (!result.insertedId) {
-      throw new Error('Failed to insert calibration');
-    }
-
-    // Fetch and return the newly created document
-    const createdCalibration = await db
-      .collection('equipmentcalibcertificates')
-      .findOne({ _id: result.insertedId });
-
-    return apiJson(createdCalibration);
-  } catch (error) {
-    console.error('Failed to create calibration:', error);
-    return apiJson(
-      { error: 'Failed to create calibration' },
-      { status: 500 }
-    );
-  }
-}
+export async function POST(request: Request, context: Context) { return mutate(request, context, 'POST'); }
+export async function PUT(request: Request, context: Context) { return mutate(request, context, 'PUT'); }
+export async function DELETE(request: Request, context: Context) { return mutate(request, context, 'DELETE'); }

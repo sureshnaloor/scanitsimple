@@ -51,7 +51,7 @@ const COLLECTION_NAME = 'ai-agent-knowledge';
 const BASELINE_RULES: Omit<MemoryRule, '_id'>[] = [
   {
     topic: 'MME vs Fixed Assets Identification',
-    rule: "MME equipment assets are in collection 'equipmentandtools' with asset numbers starting with '5' or '9'. Fixed assets are in 'fixedassets' with asset numbers not starting with 5 or 9.",
+    rule: "MME equipment assets are in collection 'assets' with asset numbers starting with '5' or '9'. Fixed assets are in 'assets' with asset numbers not starting with 5 or 9.",
     createdAt: new Date('2026-01-01'),
     createdBy: 'system',
   },

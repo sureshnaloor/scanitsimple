@@ -3,7 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PORTABLE_TYPES } from '@/lib/portableAssetTypes';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'portableasset';
+const COLLECTION = 'assets';
 const MOD = 'portable_modification';
 
 export async function GET(
@@ -12,7 +12,7 @@ export async function GET(
 ) {
   try {
     const { db } = await connectToDatabase();
-    const asset = await db.collection(COLLECTION).findOne({ assetnumber: params.assetnumber });
+    const asset = await db.collection(COLLECTION).findOne({ assetnumber: params.assetnumber, rootCategory: 'Portable Housing Unit' });
 
     if (!asset) {
       return apiJson({ error: 'Portable asset not found' }, { status: 404 });
@@ -36,7 +36,7 @@ export async function PUT(
     const { db } = await connectToDatabase();
     const collection = db.collection(COLLECTION);
 
-    const existing = await collection.findOne({ assetnumber });
+    const existing = await collection.findOne({ assetnumber, rootCategory: 'Portable Housing Unit' });
     if (!existing) {
       return apiJson({ error: `Portable asset ${assetnumber} not found` }, { status: 404 });
     }

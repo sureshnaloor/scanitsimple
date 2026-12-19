@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const defaultDb = db;
 
     // Build base match conditions for value and date filters
-    const baseMatch: any = {};
+    const baseMatch: any = { isMme: true };
     
     if (minValue) {
       baseMatch.acquiredvalue = { $gte: parseFloat(minValue) };
@@ -86,7 +86,7 @@ export async function GET(request: Request) {
     
     // Try equipment database first
     try {
-      results = await equipmentDb.collection('equipmentandtools')
+      results = await equipmentDb.collection('assets')
         .aggregate(pipeline)
         .toArray();
     } catch (err) {
@@ -97,7 +97,7 @@ export async function GET(request: Request) {
     if (results.length === 0) {
       try {
         // Get all equipmentandtools from equipment database
-        const allEquipment = await equipmentDb.collection('equipmentandtools')
+        const allEquipment = await equipmentDb.collection('assets')
           .find(baseMatch)
           .toArray();
         

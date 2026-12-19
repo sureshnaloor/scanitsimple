@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     }
 
     const { db } = await connectToDatabase();
-    const collection = db.collection('equipmentandtools');
+    const collection = db.collection('assets');
 
     const assetNumbers = normalizedRows.map((row) => row.assetnumber);
     const existingAssets = await collection
@@ -179,7 +179,13 @@ export async function POST(request: Request) {
       acquireddate: row.acquireddate ? new Date(row.acquireddate) : null,
       assetmanufacturer: row.assetmanufacturer || '',
       assetmodel: row.assetmodel || '',
-      assetserialnumber: row.assetserialnumber || ''
+      assetserialnumber: row.assetserialnumber || '',
+      isMme: true,
+      rootCategory: row.assetcategory || 'Equipment',
+      schemaVersion: 3,
+      calibration: { required: true, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     }));
 
     const result = await collection.insertMany(insertDocs);

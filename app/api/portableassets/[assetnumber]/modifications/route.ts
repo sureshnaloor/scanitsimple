@@ -14,7 +14,7 @@ export async function GET(
     const { assetnumber } = params;
     const { db } = await connectToDatabase();
 
-    const asset = await db.collection('portableasset').findOne({ assetnumber });
+    const asset = await db.collection('assets').findOne({ assetnumber, rootCategory: 'Portable Housing Unit' });
     if (!asset) {
       return apiJson({ error: 'Portable asset not found.' }, { status: 404 });
     }
@@ -55,7 +55,7 @@ export async function POST(
     }
 
     const { db } = await connectToDatabase();
-    const asset = await db.collection('portableasset').findOne({ assetnumber });
+    const asset = await db.collection('assets').findOne({ assetnumber, rootCategory: 'Portable Housing Unit' });
     if (!asset) {
       return apiJson({ error: 'Portable asset not found.' }, { status: 404 });
     }

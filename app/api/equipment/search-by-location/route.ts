@@ -103,7 +103,7 @@ export async function GET(request: Request) {
 
     const assetNumbers = filtered.map((r) => r.assetnumber);
 
-    const collection = type === 'mme' ? 'equipmentandtools' : 'fixedassets';
+    const collection = type === 'mme' ? 'assets' : 'assets';
     const sourceDb = type === 'mme' ? equipmentDb : defaultDb;
     const assetDetailsList = await sourceDb
       .collection(collection)

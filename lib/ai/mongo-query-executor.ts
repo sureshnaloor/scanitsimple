@@ -6,37 +6,26 @@ You are connected to a MongoDB database for "SmartTags" Asset, MME, Tools, Mater
 
 Here is the database schema, collections, and field definitions:
 
-1. 'equipmentandtools' (MME - Measurement & Monitoring Equipment, and Tools):
-   - assetnumber (string, starts with '5' or '9', e.g. "503159")
-   - assetdescription (string, equipment name)
-   - assetcategory (string, e.g. "PRESSURE", "ELECTRICAL", "SURVEY")
-   - assetsubcategory (string)
-   - assetstatus (string, e.g. "In Service", "Under Maintenance", "Disposed", "Damaged")
-   - assetmanufacturer (string, e.g. "FLUKE", "DRUCK", "GE")
-   - assetmodel (string)
-   - assetserialnumber (string)
-   - acquireddate (Date or ISO string)
-   - acquiredvalue (number, in SAR)
-   - legacyassetnumber (string)
-   - assetnotes (string)
-   - accessories (string)
-
-2. 'fixedassets' (Fixed Assets - Transport, Portable, Facility, Software):
-   - assetnumber (string, does NOT start with 5 or 9)
+1. 'assets' (Unified asset and MME register):
+   - assetnumber (string, unique)
    - assetdescription (string)
-   - assetcategory (string, e.g. "TRANSPORT", "PORTABLE", "FACILITY", "SOFTWARE")
-   - assetsubcategory (string)
-   - assetstatus (string)
-   - assetmanufacturer (string)
-   - assetmodel (string)
-   - assetserialnumber (string)
-   - acquireddate (Date)
-   - acquiredvalue (number)
-   - legacyassetnumber (string)
-   - assetnotes (string)
+   - isMme (boolean; true when the asset is measuring/monitoring equipment)
+   - isRental (boolean; true when assetnumber starts with R)
+   - rootCategory / categoryPath[] (Facility, Software, Portable Housing Unit, Equipment, Transport, IT Asset, plus nested children)
+   - assetcategory / assetsubcategory (legacy labels)
+   - assetstatus, assetmanufacturer, assetmodel, assetserialnumber
+   - acquireddate, acquiredvalue, location, department
+   - calibration.required / idlePeriodFrom / idlePeriodTo (MME may be idle for a period)
+   - attributes.fuelType (gas | diesel | hybrid | electric) independent of vehicle body type
+   - attributes.plateNumber / chassisNumber / portableType / installationLocation
+   - spares[] and preventiveSchedule[]
+   - maintenanceRecords[] (preventive, breakdown, on-call, and modification history stored on the asset)
+
+2. 'assetcategories' (Hierarchical asset category tree):
+   - name, parentId, parentName, ancestors[], path[], level
 
 3. 'equipmentcustody' (Custody movements for both MME and Fixed Assets):
-   - assetnumber (string, matches equipmentandtools.assetnumber or fixedassets.assetnumber)
+   - assetnumber (string, matches assets.assetnumber)
    - employeenumber (string, custodian employee number)
    - employeename (string, custodian name)
    - locationType (string: 'warehouse' | 'project_site' | 'camp/office' | 'department')
@@ -99,12 +88,21 @@ Here is the database schema, collections, and field definitions:
    - isActive (boolean)
 
 8. 'employees' (Employee master directory):
-   - empno (string)
+   - empno (string; rental employees start with R)
+   - workforceType (own | rental)
    - empname (string)
-   - email (string)
-   - department (string)
-   - designation (string)
-   - location (string)
+   - legalName.full / legalName.arabic (string)
+   - identityDocuments[].type (iqama | national_id | aadhaar | ssn | passport | border_number)
+   - identityDocuments[].number / expiryDate
+   - dob (YYYY-MM-DD)
+   - gender (M | F | O)
+   - nationality (string)
+   - email / phone (legacy contact fields)
+   - contact.mobile / contact.email / contact.emergencyContactPhone
+   - department / designation (legacy)
+   - employment.department / designation / grade / trade / managerEmpno / location / employmentType / joinDate / status
+   - issuedItems[].kind / name / identifier / serialNumber / startDate / endDate / status
+   - compliance.gosiNumber / iqamaProfession / medicalFitnessExpiry
    - active (string, 'Y' or 'N')
 
 9. 'projects' (Project master directory):
@@ -118,6 +116,20 @@ Here is the database schema, collections, and field definitions:
 10. 'locationcities' (Master list of cities and locations):
     - name (string)
     - kind (string: 'warehouse' | 'department')
+
+11. 'departments' (Department master with org hierarchy):
+    - name (string)
+    - parentId (ObjectId or null; parent department)
+    - parentName (string or null)
+    - ancestors (ObjectId[]; parent chain from root)
+    - level (number; 0 for top-level)
+
+12. 'designations' (Designation master with reporting hierarchy):
+    - name (string)
+    - parentId (ObjectId or null; parent designation)
+    - parentName (string or null)
+    - ancestors (ObjectId[]; parent chain from root)
+    - level (number; 0 for top-level)
 `;
 
 import { ObjectId } from 'mongodb';
@@ -142,8 +154,8 @@ const FORBIDDEN_AGG_STAGES = new Set([
 ]);
 
 const ALLOWED_COLLECTIONS = new Set([
-  'equipmentandtools',
-  'fixedassets',
+  'assets',
+  'assetcategories',
   'equipmentcustody',
   'equipmentcalibcertificates',
   'ppe-records',
@@ -158,6 +170,7 @@ const ALLOWED_COLLECTIONS = new Set([
   'manufacturers',
   'subcategories',
   'departments',
+  'designations',
   'locations',
   'ai-agent-knowledge',
 ]);

@@ -8,6 +8,10 @@
     "start": "next start",
     "lint": "next lint",
     "migrate:calibration-required": "node scripts/backfill-calibration-required.js",
+    "migrate:employees-schema": "node scripts/migrate-employees-schema.js",
+    "migrate:org-masters-schema": "node scripts/migrate-org-masters-schema.js",
+    "migrate:unified-assets": "node scripts/migrate-unified-assets.js",
+    "migrate:rental-issued-items": "node scripts/migrate-rental-and-issued-items.js",
     "upload:ppe-records": "node public/upload-ppe-records.js",
     "upload:ppe-records:dry-run": "node public/upload-ppe-records.js --dry-run",
     "generate:ppe-mapping": "node public/generate-ppe-name-mapping.js"

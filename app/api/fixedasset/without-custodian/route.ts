@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const equipmentDb = client.db('equipment');
 
     // Build base match conditions for value, date, and category filters
-    const baseMatch: any = {};
+    const baseMatch: any = { isMme: { $ne: true } };
     
     if (minValue) {
       baseMatch.acquiredvalue = { $gte: parseFloat(minValue) };
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
     
     // Try default database first (where fixedassets is located)
     try {
-      results = await defaultDb.collection('fixedassets')
+      results = await defaultDb.collection('assets')
         .aggregate(pipeline)
         .toArray();
     } catch (err) {
@@ -102,7 +102,7 @@ export async function GET(request: Request) {
     if (results.length === 0) {
       try {
         // Get all fixedassets from default database
-        const allAssets = await defaultDb.collection('fixedassets')
+        const allAssets = await defaultDb.collection('assets')
           .find(baseMatch)
           .toArray();
         

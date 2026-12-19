@@ -136,36 +136,7 @@ export interface PPEBulkIssueInsert {
   createdBy: string;
 }
 
-// Employee Types (Updated with active field)
-export interface Employee {
-  _id?: string;
-  empno: string;
-  empname: string;
-  active?: 'Y' | 'N' | null; // Default null or Y, N if resigned/exited
-  department?: string;
-  designation?: string;
-  email?: string;
-  phone?: string;
-  createdAt: Date;
-  createdBy: string;
-  updatedAt?: Date;
-  updatedBy?: string;
-}
-
-// Database version without _id for insertions
-export interface EmployeeInsert {
-  empno: string;
-  empname: string;
-  active?: 'Y' | 'N' | null; // Default null or Y, N if resigned/exited
-  department?: string;
-  designation?: string;
-  email?: string;
-  phone?: string;
-  createdAt: Date;
-  createdBy: string;
-  updatedAt?: Date;
-  updatedBy?: string;
-}
+export type { Employee, EmployeeInsert } from '@/types/employee';
 
 // PPE Transaction Types
 export interface PPETransaction {
