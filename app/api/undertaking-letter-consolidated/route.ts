@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
         {
           // Lookup from both collections in parallel
           $lookup: {
-            from: 'equipmentandtools',
+            from: 'assets',
             let: { asset: '$assetnumber' },
             pipeline: [
               { $match: { $expr: { $eq: ['$assetnumber', '$$asset'] } } }
@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
         },
         {
           $lookup: {
-            from: 'fixedassets',
+            from: 'assets',
             let: { asset: '$assetnumber' },
             pipeline: [
               { $match: { $expr: { $eq: ['$assetnumber', '$$asset'] } } }

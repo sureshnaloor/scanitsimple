@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     const { db, client } = await connectToDatabase();
 
     const match: any = {
+      isMme: true,
       acquireddate: { $exists: true, $ne: null },
     };
 
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
     }
 
     const assets = await db
-      .collection('equipmentandtools')
+      .collection('assets')
       .aggregate([
         { $match: match },
         { $sort: { acquireddate: -1 } },

@@ -41,7 +41,7 @@ export async function POST(
 
     const { db } = await connectToDatabase();
 
-    const asset = await db.collection('transportasset').findOne({ assetnumber });
+    const asset = await db.collection('assets').findOne({ assetnumber, rootCategory: 'Transport' });
     if (!asset) {
       return apiJson({ error: 'Transport asset not found.' }, { status: 404 });
     }

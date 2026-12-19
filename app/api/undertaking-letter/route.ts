@@ -16,15 +16,15 @@ export async function GET(request: NextRequest) {
     }
 
     // Helper function to determine which collection/API to use based on first digit
-    const getAssetCollection = (assetNum: string): 'equipmentandtools' | 'fixedassets' => {
-      if (!assetNum) return 'equipmentandtools';
+    const getAssetCollection = (assetNum: string): 'assets' | 'assets' => {
+      if (!assetNum) return 'assets';
       const firstDigit = String(assetNum).charAt(0);
       // First digit 5 or 9: equipmentandtools, otherwise: fixedassets
-      return (firstDigit === '5' || firstDigit === '9') ? 'equipmentandtools' : 'fixedassets';
+      return (firstDigit === '5' || firstDigit === '9') ? 'assets' : 'assets';
     };
 
     const collection = getAssetCollection(assetNumber);
-    const apiEndpoint = collection === 'equipmentandtools' 
+    const apiEndpoint = collection === 'assets' 
       ? `/api/assets/${assetNumber}` 
       : `/api/fixedassets/${assetNumber}`;
 

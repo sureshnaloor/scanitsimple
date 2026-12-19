@@ -1,5 +1,3 @@
-'use client';
-import { SessionProvider } from 'next-auth/react';
 import { AdminGate } from '@/components/access/AdminGate';
 
 export default function AdminLayout({
@@ -7,9 +5,5 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <SessionProvider>
-      <AdminGate>{children}</AdminGate>
-    </SessionProvider>
-  );
+  return <AdminGate>{children}</AdminGate>;
 }

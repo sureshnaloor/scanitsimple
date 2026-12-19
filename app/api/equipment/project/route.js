@@ -21,7 +21,7 @@ export async function POST(request) {
         {
           // Lookup from equipmentandtools collection
           $lookup: {
-            from: 'equipmentandtools',
+            from: 'assets',
             let: { asset: '$assetnumber' },
             pipeline: [
               { $match: { $expr: { $eq: ['$assetnumber', '$$asset'] } } }
@@ -32,7 +32,7 @@ export async function POST(request) {
         {
           // Lookup from fixedassets collection
           $lookup: {
-            from: 'fixedassets',
+            from: 'assets',
             let: { asset: '$assetnumber' },
             pipeline: [
               { $match: { $expr: { $eq: ['$assetnumber', '$$asset'] } } }

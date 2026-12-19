@@ -10,14 +10,14 @@ export async function GET() {
     let categories: string[] = [];
     
     try {
-      categories = await db.collection('fixedassets')
-        .distinct('assetcategory', { assetcategory: { $exists: true, $nin: [null, ''] } });
+      categories = await db.collection('assets')
+        .distinct('assetcategory', { isMme: { $ne: true }, assetcategory: { $exists: true, $nin: [null, ''] } });
     } catch (err) {
       // If not in default db, try equipment database
       console.log('Trying equipment database for fixedassets...');
       const equipmentDb = client.db('equipment');
-      categories = await equipmentDb.collection('fixedassets')
-        .distinct('assetcategory', { assetcategory: { $exists: true, $nin: [null, ''] } });
+      categories = await equipmentDb.collection('assets')
+        .distinct('assetcategory', { isMme: { $ne: true }, assetcategory: { $exists: true, $nin: [null, ''] } });
     }
 
     // Sort categories alphabetically

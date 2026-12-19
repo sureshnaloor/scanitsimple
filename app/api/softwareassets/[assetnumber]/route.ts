@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'softwareasset';
+const COLLECTION = 'assets';
 
 export async function GET(
   _request: Request,
@@ -10,7 +10,7 @@ export async function GET(
 ) {
   try {
     const { db } = await connectToDatabase();
-    const asset = await db.collection(COLLECTION).findOne({ assetnumber: params.assetnumber });
+    const asset = await db.collection(COLLECTION).findOne({ assetnumber: params.assetnumber, rootCategory: 'Software' });
 
     if (!asset) {
       return apiJson({ error: 'Software asset not found' }, { status: 404 });
@@ -34,7 +34,7 @@ export async function PUT(
     const { db } = await connectToDatabase();
     const collection = db.collection(COLLECTION);
 
-    const existing = await collection.findOne({ assetnumber });
+    const existing = await collection.findOne({ assetnumber, rootCategory: 'Software' });
     if (!existing) {
       return apiJson({ error: `Software asset ${assetnumber} not found` }, { status: 404 });
     }

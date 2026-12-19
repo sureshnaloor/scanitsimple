@@ -5,8 +5,8 @@ import { MAX_LABELS } from '@/app/components/qr-print/qr-print-utils';
 export const dynamic = 'force-dynamic';
 
 const REGISTER_COLLECTIONS = {
-  asset: 'fixedassets',
-  mme: 'equipmentandtools',
+  asset: 'assets',
+  mme: 'assets',
 } as const;
 
 export async function GET(request: Request) {
@@ -25,7 +25,10 @@ export async function GET(request: Request) {
 
     const { db } = await connectToDatabase();
     const records = await db.collection(REGISTER_COLLECTIONS[entityType])
-      .find({ assetnumber: { $gte: startId, $lte: endId } })
+      .find({
+        assetnumber: { $gte: startId, $lte: endId },
+        ...(entityType === 'mme' ? { isMme: true } : { isMme: { $ne: true } }),
+      })
       .sort({ assetnumber: 1 })
       .project({ assetnumber: 1, _id: 0 })
       .limit(MAX_LABELS + 1)

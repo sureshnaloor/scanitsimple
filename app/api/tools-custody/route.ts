@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { apiJson } from '@/lib/api-response';
+import { apiGuestJson, apiJson } from '@/lib/api-response';
 
 export async function GET(request: Request) {
   try {
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const { db } = await connectToDatabase();
 
     if (!assetNumber?.trim()) {
-      return apiJson([]);
+      return apiGuestJson([]);
     }
 
     const custodyRecords = await db
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       .sort({ createdAt: -1 })
       .toArray();
 
-    return apiJson(custodyRecords);
+    return apiGuestJson(custodyRecords);
   } catch (err) {
     console.error('Failed to fetch tool custody records:', err);
     return apiJson(

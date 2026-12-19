@@ -32,11 +32,11 @@ export async function GET(request: NextRequest) {
 
     // 1. Fetch raw assets based on scope
     const mmePromise = (scope === 'all' || scope === 'mme')
-      ? db.collection('equipmentandtools').find({}).toArray()
+      ? db.collection('assets').find({ isMme: true }).toArray()
       : Promise.resolve([]);
 
     const faPromise = (scope === 'all' || scope === 'fixedasset')
-      ? db.collection('fixedassets').find({}).toArray()
+      ? db.collection('assets').find({ isMme: { $ne: true } }).toArray()
       : Promise.resolve([]);
 
     const [mmeAssets, faAssets] = await Promise.all([mmePromise, faPromise]);

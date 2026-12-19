@@ -9,13 +9,15 @@ export type AccessState = {
   isAdmin: boolean;
   /** Only admins may create / update / delete anything. */
   canModify: boolean;
+  /** Signed-in users and admins may edit custody and calibration. */
+  canEditCustodyCalibration: boolean;
 };
 
 /**
  * Client-side access hook.
  *
  * - guest  : not signed in  -> read-only, prices/values masked as "***"
- * - user   : signed in      -> read-only, sees real values
+ * - user   : signed in      -> sees real values and may edit custody/calibration
  * - admin  : email listed in ADMIN_USERS env -> full create/update/delete
  */
 export function useAccess(): AccessState {
@@ -29,5 +31,6 @@ export function useAccess(): AccessState {
     isGuest: !isSignedIn,
     isAdmin,
     canModify: isAdmin,
+    canEditCustodyCalibration: isSignedIn,
   };
 }

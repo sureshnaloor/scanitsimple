@@ -3,7 +3,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PORTABLE_TYPES } from '@/lib/portableAssetTypes';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'portableasset';
+const COLLECTION = 'assets';
 
 type BulkRow = {
   assetnumber: string;
@@ -213,7 +213,17 @@ export async function POST(request: Request) {
       location: row.location || '',
       department: row.department || '',
       portableType: row.portableType || '',
-      installationLocation: row.installationLocation || ''
+      installationLocation: row.installationLocation || '',
+      isMme: false,
+      rootCategory: 'Portable Housing Unit',
+      schemaVersion: 3,
+      attributes: {
+        portableType: row.portableType || '',
+        installationLocation: row.installationLocation || ''
+      },
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     }));
 
     const result = await collection.insertMany(insertDocs);

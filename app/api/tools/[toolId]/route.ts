@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
-import { apiJson } from '@/lib/api-response';
+import { apiGuestJson, apiJson } from '@/lib/api-response';
+import { ASSETS_COLLECTION } from '@/types/unified-asset';
+import { serializeAsset } from '@/lib/unified-assets';
+import { assetToTool } from '@/lib/asset-tools';
 
 export async function GET(
   request: Request,
@@ -8,18 +11,25 @@ export async function GET(
 ) {
   try {
     const { db } = await connectToDatabase();
+    const asset = serializeAsset(
+      (await db.collection(ASSETS_COLLECTION).findOne({ assetnumber: params.toolId })) as Record<string, unknown> | null
+    );
+    if (asset?.isTool) {
+      return apiGuestJson(assetToTool(asset));
+    }
+
     const tool = await db
       .collection('tools')
       .findOne({ assetnumber: params.toolId });
 
     if (!tool) {
-      return apiJson(
+      return apiGuestJson(
         { error: 'Tool not found' },
         { status: 404 }
       );
     }
 
-    return apiJson(tool);
+    return apiGuestJson(tool);
   } catch (error) {
     console.error('Failed to fetch tool:', error);
     return apiJson(

@@ -4,6 +4,9 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { apiJson } from '@/lib/api-response';
+import { ASSETS_COLLECTION } from '@/types/unified-asset';
+import { serializeAsset } from '@/lib/unified-assets';
+import { assetToTool, toolAssetFilter } from '@/lib/asset-tools';
 
 // Function to generate 10-digit asset number from ObjectId
 function generateAssetNumber(objectId: string): string {
@@ -38,13 +41,27 @@ export async function GET(request: Request) {
       query.toolDescription = { $regex: toolDescription, $options: 'i' };
     }
 
-    const tools = await db
-      .collection('tools')
-      .find(query)
-      .sort({ createdAt: -1 })
-      .toArray();
+    const assetQuery: Record<string, unknown> = { ...toolAssetFilter() };
+    if (assetNumber?.trim()) {
+      assetQuery.assetnumber = { $regex: assetNumber, $options: 'i' };
+    }
+    if (toolDescription?.trim()) {
+      assetQuery.assetdescription = { $regex: toolDescription, $options: 'i' };
+    }
 
-    return apiJson(tools);
+    const [assetTools, legacyTools] = await Promise.all([
+      db.collection(ASSETS_COLLECTION).find(assetQuery).sort({ createdAt: -1 }).toArray(),
+      db.collection('tools').find(query).sort({ createdAt: -1 }).toArray(),
+    ]);
+
+    const mapped = assetTools
+      .map((doc) => serializeAsset(doc as Record<string, unknown>))
+      .filter((asset): asset is NonNullable<typeof asset> => asset !== null)
+      .map((asset) => assetToTool(asset));
+    const seen = new Set(mapped.map((tool) => tool.assetnumber));
+    const extras = legacyTools.filter((tool) => !seen.has(String(tool.assetnumber ?? '')));
+
+    return apiJson([...mapped, ...extras]);
   } catch (err) {
     console.error('Failed to fetch tools:', err);
     return apiJson(

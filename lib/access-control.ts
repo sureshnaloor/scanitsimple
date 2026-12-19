@@ -64,6 +64,36 @@ export function isSensitiveKey(key: string): boolean {
 
 export const MASKED_VALUE = '***';
 
+const GUEST_OPERATIONAL_KEYS = new Set([
+  'name',
+  'employeenumber',
+  'employeename',
+  'empno',
+  'certificatenumber',
+  'calibrationcompany',
+  'remarks',
+  'createdby',
+  'updatedby',
+  'licensekey',
+  'assetnotes',
+  'notes',
+  'idleperiodfrom',
+  'idleperiodto',
+  'idlecalibrationduration',
+  'maintenancetypename',
+  'description',
+  'calibratedby',
+  'actualusername',
+  'actualuseridnumber',
+  'actualuserno',
+  'documentnumber',
+  'custodianempno',
+  'custodianemployeenumber',
+  'custodiandetail',
+  'calibcertificate',
+  'calibfile',
+]);
+
 /**
  * Deep-walk a JSON payload and replace every sensitive field value with "***".
  * Used for guest (not-signed-in) responses.
@@ -82,6 +112,36 @@ export function maskSensitiveData<T>(data: T): T {
         out[key] = MASKED_VALUE;
       } else {
         out[key] = maskSensitiveData(value);
+      }
+    }
+    return out as unknown as T;
+  }
+  return data;
+}
+
+function isGuestOperationalKey(key: string): boolean {
+  return GUEST_OPERATIONAL_KEYS.has(key.replace(/[^a-zA-Z0-9]/g, '').toLowerCase());
+}
+
+/** Mask financial values plus custody, calibration, notes, and maintenance details for guests. */
+export function maskGuestSensitiveData<T>(data: T): T {
+  if (Array.isArray(data)) {
+    return data.map((item) => maskGuestSensitiveData(item)) as unknown as T;
+  }
+  if (data && typeof data === 'object') {
+    if (data instanceof Date) return data;
+    const source = data as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(source)) {
+      if (
+        value !== null &&
+        value !== undefined &&
+        value !== '' &&
+        (isSensitiveKey(key) || isGuestOperationalKey(key))
+      ) {
+        out[key] = MASKED_VALUE;
+      } else {
+        out[key] = maskGuestSensitiveData(value);
       }
     }
     return out as unknown as T;

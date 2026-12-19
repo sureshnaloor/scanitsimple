@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 
-const COLLECTION = 'transportasset';
+const COLLECTION = 'assets';
 
 type BulkRow = {
   assetnumber: string;
@@ -207,7 +207,20 @@ export async function POST(request: Request) {
       chassisNumber: row.chassisNumber || '',
       engineNumber: row.engineNumber || '',
       vehicleModel: row.vehicleModel || '',
-      modelYear: row.modelYear ?? null
+      modelYear: row.modelYear ?? null,
+      isMme: false,
+      rootCategory: 'Transport',
+      schemaVersion: 3,
+      attributes: {
+        plateNumber: row.plateNumber || '',
+        chassisNumber: row.chassisNumber || '',
+        engineNumber: row.engineNumber || '',
+        vehicleModel: row.vehicleModel || '',
+        modelYear: row.modelYear ?? null
+      },
+      calibration: { required: false, idlePeriodFrom: null, idlePeriodTo: null, idleCalibrationDuration: '' },
+      spares: [],
+      preventiveSchedule: []
     }));
 
     const result = await collection.insertMany(insertDocs);

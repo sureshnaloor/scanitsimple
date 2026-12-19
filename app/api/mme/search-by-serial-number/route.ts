@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     let sampleRecord = null;
     
     try {
-      sampleRecord = await targetDb.collection('equipmentandtools').findOne({ 
+      sampleRecord = await targetDb.collection('assets').findOne({ 
         _id: new ObjectId('675ebfdd78cd37af6aa123bd') 
       });
       if (sampleRecord) {
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
       // Try different field name variations
       const fieldVariations = ['assetserialnumber', 'assetSerialNumber', 'ASSETSERIALNUMBER', 'asset_serial_number'];
       for (const field of fieldVariations) {
-        const testRecord = await targetDb.collection('equipmentandtools').findOne({ 
+        const testRecord = await targetDb.collection('assets').findOne({ 
           [field]: { $exists: true, $nin: [null, ''] } 
         });
         if (testRecord) {
@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     
     // If still not found, get any record and check all its keys
     if (!sampleRecord) {
-      sampleRecord = await targetDb.collection('equipmentandtools').findOne({ assetnumber: '503159' });
+      sampleRecord = await targetDb.collection('assets').findOne({ assetnumber: '503159' });
       if (sampleRecord) {
         console.log('Found record by assetnumber 503159 (but may not have serial number field)');
       }
@@ -94,10 +94,10 @@ export async function GET(request: Request) {
       }
     } else {
       console.log('Sample record with assetnumber 503159 not found - checking collection...');
-      const totalCount = await targetDb.collection('equipmentandtools').countDocuments({});
+      const totalCount = await targetDb.collection('assets').countDocuments({ isMme: true });
       console.log(`Total records in equipmentandtools collection: ${totalCount}`);
       if (totalCount > 0) {
-        const anyRecord = await targetDb.collection('equipmentandtools').findOne({});
+        const anyRecord = await targetDb.collection('assets').findOne({});
         console.log('Sample record keys:', Object.keys(anyRecord || {}));
         if (anyRecord) {
           // Check all keys that might be serial number related
@@ -114,7 +114,7 @@ export async function GET(request: Request) {
     const fieldName = 'assetserialnumber';
     
     // First, check how many records have this field
-    const countWithField = await targetDb.collection('equipmentandtools').countDocuments({
+    const countWithField = await targetDb.collection('assets').countDocuments({
       [fieldName]: { $exists: true, $nin: [null, ''] }
     });
     console.log(`Total records with "${fieldName}" field: ${countWithField}`);
@@ -131,7 +131,7 @@ export async function GET(request: Request) {
     
     console.log('Search query:', JSON.stringify(query, null, 2));
     
-    const assets = await targetDb.collection('equipmentandtools').find(query).toArray();
+    const assets = await targetDb.collection('assets').find({ ...query, isMme: true }).toArray();
     console.log(`Found ${assets.length} assets matching serial number search`);
     
     // Log sample results if any found

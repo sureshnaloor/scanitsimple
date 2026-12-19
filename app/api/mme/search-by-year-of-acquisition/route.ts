@@ -46,7 +46,7 @@ export async function GET(request: Request) {
       };
     }
 
-    const assets = await targetDb.collection('equipmentandtools').find(query).toArray();
+    const assets = await targetDb.collection('assets').find({ ...query, isMme: true }).toArray();
 
     return apiJson(assets);
   } catch (err) {

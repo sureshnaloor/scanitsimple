@@ -49,8 +49,11 @@ export default async function middleware(req: NextRequest) {
       const email = ((token as any)?.email as string | undefined)?.toLowerCase() || "";
       const isAdmin =
         !!token && ((token as any)?.isAdmin === true || getAdminEmails().includes(email));
+      const signedInCanEditCustodyOrCalibration =
+        tokenCanUseApp(token) &&
+        (/^\/api\/custody\/[^/]+$/.test(pathname) || /^\/api\/calibrations\/[^/]+$/.test(pathname));
 
-      if (!isAdmin) {
+      if (!isAdmin && !signedInCanEditCustodyOrCalibration) {
         return NextResponse.json(
           {
             error:

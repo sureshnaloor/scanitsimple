@@ -1,8 +1,8 @@
 export const dynamic = 'force-dynamic';
 
-import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
+import { findAssets } from '@/lib/unified-assets';
 
 export async function GET(request: Request) {
   try {
@@ -10,15 +10,11 @@ export async function GET(request: Request) {
     const assetNumber = searchParams.get('assetNumber');
     const assetName = searchParams.get('assetName');
 
-    // Return empty array if both parameters are empty or null
     if (!assetNumber?.trim() && !assetName?.trim()) {
       return apiJson([]);
     }
 
-    const { db } = await connectToDatabase();
-    
-    // Build query based on provided parameters
-    const query: any = {};
+    const query: Record<string, unknown> = {};
     if (assetNumber?.trim()) {
       query.assetnumber = { $regex: assetNumber, $options: 'i' };
     }
@@ -26,17 +22,11 @@ export async function GET(request: Request) {
       query.assetdescription = { $regex: assetName, $options: 'i' };
     }
 
-    const fixedAssets = await db
-      .collection('fixedassets')
-      .find(query)
-      .toArray();
-
+    const { db } = await connectToDatabase();
+    const fixedAssets = await findAssets(db, 'fixed', query);
     return apiJson(fixedAssets);
   } catch (error) {
     console.error('Failed to fetch fixed assets:', error);
-    return apiJson(
-      { error: 'Failed to fetch fixed assets' },
-      { status: 500 }
-    );
+    return apiJson({ error: 'Failed to fetch fixed assets' }, { status: 500 });
   }
 }

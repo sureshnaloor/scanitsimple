@@ -1,47 +1,78 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Pencil, Trash2, UserX } from 'lucide-react';
+import { Pencil, UserX } from 'lucide-react';
 import { Employee } from '@/types/ppe';
+import { EmployeeFormValues } from '@/types/employee';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ResponsiveTable from '@/components/ui/responsive-table';
 import PPEIssuesByEmployee from '@/components/PPEIssuesByEmployee';
+import { EmployeeMasterForm } from '@/components/EmployeeMasterForm';
+import { EmployeeIssuedItemsPanel } from '@/components/EmployeeIssuedItemsPanel';
+import { OrgHierarchyPanel } from '@/components/OrgHierarchyPanel';
+import type { OrgMasterNode } from '@/types/org-master';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import {
+  employeeToFormValues,
+  emptyEmployeeFormValues,
+  maskIdentityNumber,
+  primaryIdentityNumber,
+} from '@/lib/employee-schema';
 import * as XLSX from 'xlsx';
-
-interface EmployeeFormData {
-  empno: string;
-  empname: string;
-  department: string;
-  designation: string;
-  email: string;
-  phone: string;
-  active: 'Y' | 'N';
-}
 
 interface BulkEmployeeRow {
   empno: string;
   empname: string;
+  arabicName?: string;
+  identityType?: string;
+  identityNumber?: string;
+  identityCountry?: string;
+  identityIssueDate?: string;
+  identityExpiryDate?: string;
+  passportNumber?: string;
+  passportCountry?: string;
+  passportExpiryDate?: string;
+  dob?: string;
+  gender?: string;
+  nationality?: string;
+  maritalStatus?: string;
+  bloodGroup?: string;
   department?: string;
   designation?: string;
+  grade?: string;
+  trade?: string;
+  position?: string;
+  managerEmpno?: string;
+  locationType?: string;
+  location?: string;
+  employmentType?: string;
+  joinDate?: string;
   email?: string;
   phone?: string;
+  personalEmail?: string;
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
+  emergencyContactPhone?: string;
+  gosiNumber?: string;
+  iqamaProfession?: string;
   active?: 'Y' | 'N';
   sourceRow?: number;
 }
 
-interface MasterLookupItem {
-  _id: string;
-  name: string;
-}
+interface MasterLookupItem extends OrgMasterNode {}
+
+const NAME_SEARCH_MIN_LENGTH = 3;
+const NAME_SEARCH_DEBOUNCE_MS = 700;
+const EMPNO_SEARCH_DEBOUNCE_MS = 400;
 
 export default function EmployeeManagementPage() {
   const { theme } = useAppTheme();
   const { isAdmin } = useAccess();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hasLoadedEmployeesRef = useRef(false);
   const particlesRef = useRef<Array<{
     x: number;
     y: number;
@@ -53,20 +84,23 @@ export default function EmployeeManagementPage() {
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searching, setSearching] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearchTerm, setAppliedSearchTerm] = useState('');
   const [empNumberSearch, setEmpNumberSearch] = useState('');
+  const [appliedEmpNumberSearch, setAppliedEmpNumberSearch] = useState('');
+  const [workforceFilter, setWorkforceFilter] = useState('');
+
+  useEffect(() => {
+    const workforce = new URLSearchParams(window.location.search).get('workforce') || '';
+    if (workforce === 'own' || workforce === 'rental') {
+      setWorkforceFilter(workforce);
+    }
+  }, []);
   const [activeTab, setActiveTab] = useState('list');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [formData, setFormData] = useState<EmployeeFormData>({
-    empno: '',
-    empname: '',
-    department: '',
-    designation: '',
-    email: '',
-    phone: '',
-    active: 'Y'
-  });
+  const [formData, setFormData] = useState<EmployeeFormValues>(emptyEmployeeFormValues());
   const [showBulkInsertModal, setShowBulkInsertModal] = useState(false);
   const [bulkInsertLoading, setBulkInsertLoading] = useState(false);
   const [bulkFileName, setBulkFileName] = useState('');
@@ -85,44 +119,109 @@ export default function EmployeeManagementPage() {
   const [designations, setDesignations] = useState<MasterLookupItem[]>([]);
   const [departmentFormName, setDepartmentFormName] = useState('');
   const [designationFormName, setDesignationFormName] = useState('');
+  const [departmentParentId, setDepartmentParentId] = useState('');
+  const [designationParentId, setDesignationParentId] = useState('');
   const [editingDepartmentId, setEditingDepartmentId] = useState<string | null>(null);
   const [editingDesignationId, setEditingDesignationId] = useState<string | null>(null);
 
-  // Fetch employees
-  const fetchEmployees = async () => {
+  const applyNameSearch = (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setAppliedSearchTerm('');
+      setAppliedEmpNumberSearch('');
+      return;
+    }
+    if (trimmed.length < NAME_SEARCH_MIN_LENGTH) {
+      return;
+    }
+    setAppliedEmpNumberSearch('');
+    setAppliedSearchTerm(trimmed);
+  };
+
+  useEffect(() => {
+    const trimmedEmpno = empNumberSearch.trim();
+    const trimmedName = searchTerm.trim();
+
+    if (trimmedEmpno) {
+      const timer = window.setTimeout(() => {
+        setAppliedSearchTerm('');
+        setAppliedEmpNumberSearch(trimmedEmpno);
+      }, EMPNO_SEARCH_DEBOUNCE_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (!trimmedName) {
+      setAppliedSearchTerm('');
+      setAppliedEmpNumberSearch('');
+      return;
+    }
+
+    if (trimmedName.length < NAME_SEARCH_MIN_LENGTH) {
+      const timer = window.setTimeout(() => {
+        setAppliedSearchTerm('');
+        setAppliedEmpNumberSearch('');
+      }, NAME_SEARCH_DEBOUNCE_MS);
+      return () => window.clearTimeout(timer);
+    }
+
+    const timer = window.setTimeout(() => {
+      setAppliedEmpNumberSearch('');
+      setAppliedSearchTerm(trimmedName);
+    }, NAME_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, empNumberSearch]);
+
+  const fetchEmployees = async (signal?: AbortSignal) => {
     try {
-      setLoading(true);
-      
-      // Build query parameters
-      const params = new URLSearchParams();
-      
-      // If employee number is provided, search only by employee number
-      if (empNumberSearch.trim()) {
-        params.append('search', empNumberSearch.trim());
-        params.append('empno_only', 'true'); // Custom parameter to indicate employee number only search
-      } else if (searchTerm.trim()) {
-        // If general search term is provided, use it
-        params.append('search', searchTerm.trim());
+      if (!hasLoadedEmployeesRef.current) {
+        setLoading(true);
+      } else {
+        setSearching(true);
       }
-      
-      const response = await fetch(`/api/employees?${params.toString()}`);
+
+      const params = new URLSearchParams();
+      params.append('limit', '10000');
+      if (workforceFilter) {
+        params.append('workforce', workforceFilter);
+      }
+
+      if (appliedEmpNumberSearch) {
+        params.append('search', appliedEmpNumberSearch);
+        params.append('empno_only', 'true');
+      } else if (appliedSearchTerm) {
+        params.append('search', appliedSearchTerm);
+        params.append('name_only', 'true');
+      }
+
+      const response = await fetch(`/api/employees?${params.toString()}`, { signal });
       const result = await response.json();
-      
+
       if (result.success) {
         setEmployees(result.data.records);
+        hasLoadedEmployeesRef.current = true;
       } else {
         console.error('Failed to fetch employees:', result.error);
       }
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
       console.error('Error fetching employees:', error);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setSearching(false);
+      }
     }
   };
 
   useEffect(() => {
-    fetchEmployees();
-  }, [searchTerm, empNumberSearch]);
+    const controller = new AbortController();
+    fetchEmployees(controller.signal);
+    return () => controller.abort();
+    // fetchEmployees closes over the applied search values listed below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedSearchTerm, appliedEmpNumberSearch, workforceFilter]);
 
   const fetchMasterData = async () => {
     try {
@@ -136,10 +235,28 @@ export default function EmployeeManagementPage() {
       ]);
 
       if (departmentResult.success) {
-        setDepartments(departmentResult.data || []);
+        setDepartments(
+          (departmentResult.data || []).map((department: MasterLookupItem) => ({
+            ...department,
+            _id: String(department._id),
+            parentId: department.parentId ? String(department.parentId) : null,
+            parentName: department.parentName ?? null,
+            ancestors: department.ancestors ?? [],
+            level: department.level ?? 0,
+          }))
+        );
       }
       if (designationResult.success) {
-        setDesignations(designationResult.data || []);
+        setDesignations(
+          (designationResult.data || []).map((designation: MasterLookupItem) => ({
+            ...designation,
+            _id: String(designation._id),
+            parentId: designation.parentId ? String(designation.parentId) : null,
+            parentName: designation.parentName ?? null,
+            ancestors: designation.ancestors ?? [],
+            level: designation.level ?? 0,
+          }))
+        );
       }
     } catch (error) {
       console.error('Error fetching department/designation master data:', error);
@@ -336,15 +453,7 @@ export default function EmployeeManagementPage() {
       if (result.success) {
         setActiveTab('list');
         setEditingEmployee(null);
-        setFormData({
-          empno: '',
-          empname: '',
-          department: '',
-          designation: '',
-          email: '',
-          phone: '',
-          active: 'Y'
-        });
+        setFormData(emptyEmployeeFormValues());
         fetchEmployees();
       } else {
         alert(`Error: ${result.error}`);
@@ -358,15 +467,7 @@ export default function EmployeeManagementPage() {
   // Handle edit
   const handleEdit = (employee: Employee) => {
     setEditingEmployee(employee);
-    setFormData({
-      empno: employee.empno,
-      empname: employee.empname,
-      department: employee.department || '',
-      designation: employee.designation || '',
-      email: employee.email || '',
-      phone: employee.phone || '',
-      active: employee.active || 'Y'
-    });
+    setFormData(employeeToFormValues(employee));
     setActiveTab('form');
   };
 
@@ -427,7 +528,11 @@ export default function EmployeeManagementPage() {
       const response = await fetch('/api/departments', {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editingDepartmentId ? { _id: editingDepartmentId, name } : { name })
+        body: JSON.stringify(
+          editingDepartmentId
+            ? { _id: editingDepartmentId, name, parentId: departmentParentId || null }
+            : { name, parentId: departmentParentId || null }
+        )
       });
       const result = await response.json();
       if (!result.success) {
@@ -436,6 +541,7 @@ export default function EmployeeManagementPage() {
       }
 
       setDepartmentFormName('');
+      setDepartmentParentId('');
       setEditingDepartmentId(null);
       fetchMasterData();
     } catch (error) {
@@ -457,7 +563,11 @@ export default function EmployeeManagementPage() {
       const response = await fetch('/api/designations', {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editingDesignationId ? { _id: editingDesignationId, name } : { name })
+        body: JSON.stringify(
+          editingDesignationId
+            ? { _id: editingDesignationId, name, parentId: designationParentId || null }
+            : { name, parentId: designationParentId || null }
+        )
       });
       const result = await response.json();
       if (!result.success) {
@@ -466,6 +576,7 @@ export default function EmployeeManagementPage() {
       }
 
       setDesignationFormName('');
+      setDesignationParentId('');
       setEditingDesignationId(null);
       fetchMasterData();
     } catch (error) {
@@ -486,6 +597,7 @@ export default function EmployeeManagementPage() {
       if (editingDepartmentId === id) {
         setEditingDepartmentId(null);
         setDepartmentFormName('');
+        setDepartmentParentId('');
       }
       fetchMasterData();
     } catch (error) {
@@ -506,6 +618,7 @@ export default function EmployeeManagementPage() {
       if (editingDesignationId === id) {
         setEditingDesignationId(null);
         setDesignationFormName('');
+        setDesignationParentId('');
       }
       fetchMasterData();
     } catch (error) {
@@ -552,14 +665,42 @@ export default function EmployeeManagementPage() {
       const row = rows[i];
       const empno = getCell(row, ['employee number', 'employee no', 'empno']);
       const empname = getCell(row, ['employee name', 'empname']);
+      const arabicName = getCell(row, ['arabic name']);
+      const identityType = getCell(row, ['identity type']);
+      const identityNumber = getCell(row, ['identity number', 'national id', 'iqama', 'aadhaar']);
+      const identityCountry = getCell(row, ['identity country']);
+      const identityIssueDate = getCell(row, ['identity issue date']);
+      const identityExpiryDate = getCell(row, ['identity expiry date']);
+      const passportNumber = getCell(row, ['passport number']);
+      const passportCountry = getCell(row, ['passport country']);
+      const passportExpiryDate = getCell(row, ['passport expiry date']);
+      const dob = getCell(row, ['date of birth', 'dob']);
+      const gender = getCell(row, ['gender']);
+      const nationality = getCell(row, ['nationality']);
+      const maritalStatus = getCell(row, ['marital status']);
+      const bloodGroup = getCell(row, ['blood group']);
       const department = getCell(row, ['department']);
       const designation = getCell(row, ['designation']);
+      const grade = getCell(row, ['grade']);
+      const trade = getCell(row, ['trade']);
+      const position = getCell(row, ['position']);
+      const managerEmpno = getCell(row, ['manager employee number', 'manager empno']);
+      const locationType = getCell(row, ['location type']);
+      const location = getCell(row, ['location']);
+      const employmentType = getCell(row, ['employment type']);
+      const joinDate = getCell(row, ['join date']);
       const email = getCell(row, ['email']);
       const phone = getCell(row, ['phone', 'mobile']);
+      const personalEmail = getCell(row, ['personal email']);
+      const emergencyContactName = getCell(row, ['emergency contact name']);
+      const emergencyContactRelation = getCell(row, ['emergency contact relation']);
+      const emergencyContactPhone = getCell(row, ['emergency contact phone']);
+      const gosiNumber = getCell(row, ['gosi number']);
+      const iqamaProfession = getCell(row, ['iqama profession']);
       const activeInput = getCell(row, ['active', 'status']).toUpperCase();
       const active: 'Y' | 'N' = activeInput === 'N' ? 'N' : 'Y';
 
-      const hasAnyData = [empno, empname, department, designation, email, phone, activeInput].some(
+      const hasAnyData = [empno, empname, department, designation, email, phone, identityNumber, activeInput].some(
         (value) => value !== ''
       );
       if (!hasAnyData) {
@@ -569,10 +710,38 @@ export default function EmployeeManagementPage() {
       parsedRows.push({
         empno,
         empname,
+        arabicName,
+        identityType,
+        identityNumber,
+        identityCountry,
+        identityIssueDate,
+        identityExpiryDate,
+        passportNumber,
+        passportCountry,
+        passportExpiryDate,
+        dob,
+        gender,
+        nationality,
+        maritalStatus,
+        bloodGroup,
         department,
         designation,
+        grade,
+        trade,
+        position,
+        managerEmpno,
+        locationType,
+        location,
+        employmentType,
+        joinDate,
         email,
         phone,
+        personalEmail,
+        emergencyContactName,
+        emergencyContactRelation,
+        emergencyContactPhone,
+        gosiNumber,
+        iqamaProfession,
         active,
         sourceRow: i + 1
       });
@@ -707,7 +876,10 @@ export default function EmployeeManagementPage() {
   // Table columns
   const columns = [
     { key: 'empno', label: 'Employee Number' },
+    { key: 'workforceType', label: 'Type' },
     { key: 'empname', label: 'Employee Name' },
+    { key: 'identityNumber', label: 'National ID' },
+    { key: 'nationality', label: 'Nationality' },
     { key: 'department', label: 'Department' },
     { key: 'designation', label: 'Designation' },
     { key: 'email', label: 'Email' },
@@ -718,6 +890,9 @@ export default function EmployeeManagementPage() {
 
   const tableData = employees.map(emp => ({
     ...emp,
+    identityNumber: maskIdentityNumber(primaryIdentityNumber(emp)),
+    workforceType: emp.workforceType === 'rental' || /^R/i.test(emp.empno) ? 'Rental' : 'Own',
+    nationality: emp.nationality || '',
     active: emp.active === 'N' ? 'Inactive' : 'Active',
     actions: (
       <div className="flex items-center gap-2">
@@ -738,6 +913,17 @@ export default function EmployeeManagementPage() {
           className={backgroundStyles.buttonSecondary}
         >
           View PPE Records
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            setSelectedEmployee(emp);
+            setActiveTab('issued-items');
+          }}
+          className={backgroundStyles.buttonSecondary}
+        >
+          Issued Items
         </Button>
         {isAdmin && emp.active !== 'N' && (
           <button
@@ -798,6 +984,14 @@ export default function EmployeeManagementPage() {
                 PPE Records
               </TabsTrigger>
             )}
+            {selectedEmployee && (
+              <TabsTrigger
+                value="issued-items"
+                className={backgroundStyles.tabsTrigger}
+              >
+                Issued Items
+              </TabsTrigger>
+            )}
           </TabsList>
 
         <TabsContent value="list">
@@ -812,9 +1006,19 @@ export default function EmployeeManagementPage() {
                       value={empNumberSearch}
                       onChange={(e) => {
                         setEmpNumberSearch(e.target.value);
-                        // Clear general search when employee number is entered
                         if (e.target.value.trim()) {
                           setSearchTerm('');
+                          setAppliedSearchTerm('');
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const trimmed = empNumberSearch.trim();
+                          if (trimmed) {
+                            setAppliedSearchTerm('');
+                            setAppliedEmpNumberSearch(trimmed);
+                          }
                         }
                       }}
                       className={`max-w-sm ${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
@@ -823,7 +1027,10 @@ export default function EmployeeManagementPage() {
                       <Button 
                         variant="outline" 
                         size="sm"
-                        onClick={() => setEmpNumberSearch('')}
+                        onClick={() => {
+                          setEmpNumberSearch('');
+                          setAppliedEmpNumberSearch('');
+                        }}
                         className={backgroundStyles.buttonSecondary}
                       >
                         Clear
@@ -832,22 +1039,49 @@ export default function EmployeeManagementPage() {
                   </div>
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Search by name, department, designation..."
+                      placeholder="Search by employee name..."
                       value={searchTerm}
                       onChange={(e) => {
                         setSearchTerm(e.target.value);
-                        // Clear employee number search when general search is entered
                         if (e.target.value.trim()) {
                           setEmpNumberSearch('');
+                          setAppliedEmpNumberSearch('');
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          applyNameSearch(searchTerm);
                         }
                       }}
                       className={`max-w-sm ${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
                     />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => applyNameSearch(searchTerm)}
+                      disabled={searchTerm.trim().length < NAME_SEARCH_MIN_LENGTH}
+                      className={backgroundStyles.buttonSecondary}
+                    >
+                      Search
+                    </Button>
+                    <select
+                      value={workforceFilter}
+                      onChange={(e) => setWorkforceFilter(e.target.value)}
+                      className={`px-4 py-2 ${backgroundStyles.inputBg} rounded-xl`}
+                    >
+                      <option value="">All employees</option>
+                      <option value="own">Own employees</option>
+                      <option value="rental">Rental employees</option>
+                    </select>
                     {searchTerm && (
                       <Button 
                         variant="outline" 
                         size="sm"
-                        onClick={() => setSearchTerm('')}
+                        onClick={() => {
+                          setSearchTerm('');
+                          setAppliedSearchTerm('');
+                        }}
                         className={backgroundStyles.buttonSecondary}
                       >
                         Clear
@@ -874,12 +1108,14 @@ export default function EmployeeManagementPage() {
                       </Button>
                     </>
                   )}
-                  {(empNumberSearch || searchTerm) && (
+                  {(empNumberSearch || searchTerm || appliedEmpNumberSearch || appliedSearchTerm) && (
                     <Button 
                       variant="outline"
                       onClick={() => {
                         setEmpNumberSearch('');
                         setSearchTerm('');
+                        setAppliedEmpNumberSearch('');
+                        setAppliedSearchTerm('');
                       }}
                       className={backgroundStyles.buttonSecondary}
                     >
@@ -887,12 +1123,21 @@ export default function EmployeeManagementPage() {
                     </Button>
                   )}
                 </div>
-                {(empNumberSearch || searchTerm) && (
+                {(empNumberSearch || searchTerm || appliedEmpNumberSearch || appliedSearchTerm || searching) && (
                   <div className={`text-sm ${backgroundStyles.searchInfo}`}>
-                    {empNumberSearch ? 
-                      `Searching by employee number: "${empNumberSearch}"` : 
-                      `Searching by name/department/designation: "${searchTerm}"`
-                    }
+                    {empNumberSearch.trim() && empNumberSearch.trim() !== appliedEmpNumberSearch
+                      ? `Waiting for the full employee number. Search runs after you pause typing.`
+                      : appliedEmpNumberSearch
+                        ? `Showing employee number "${appliedEmpNumberSearch}"`
+                        : searchTerm.trim().length > 0 && searchTerm.trim().length < NAME_SEARCH_MIN_LENGTH
+                          ? `Type at least ${NAME_SEARCH_MIN_LENGTH} characters of the employee name. Search runs after you finish typing.`
+                          : searchTerm.trim() && searchTerm.trim() !== appliedSearchTerm
+                            ? `Waiting for the full name. Search runs after you pause typing.`
+                            : appliedSearchTerm
+                              ? `Showing focused name matches for "${appliedSearchTerm}" (${employees.length})`
+                              : searching
+                                ? 'Updating employee list...'
+                                : null}
                   </div>
                 )}
               </div>
@@ -903,7 +1148,9 @@ export default function EmployeeManagementPage() {
                   <div className={`animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 ${backgroundStyles.spinnerColor} mx-auto`}></div>
                 </div>
               ) : (
-                <ResponsiveTable columns={columns} data={tableData} variant={theme === 'light' ? 'light' : 'glassmorphic'} />
+                <div className={searching ? 'opacity-70 transition-opacity' : 'transition-opacity'}>
+                  <ResponsiveTable columns={columns} data={tableData} variant={theme === 'light' ? 'light' : 'glassmorphic'} />
+                </div>
               )}
             </div>
           </div>
@@ -914,288 +1161,78 @@ export default function EmployeeManagementPage() {
             <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-6`}>
               {editingEmployee ? 'Edit Employee' : 'Add New Employee'}
             </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Employee Number *
-                  </label>
-                  <Input
-                    value={formData.empno}
-                    onChange={(e) => setFormData({ ...formData, empno: e.target.value })}
-                    required
-                    disabled={!!editingEmployee}
-                    className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all ${backgroundStyles.inputDisabled}`}
-                  />
-                </div>
-                
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Employee Name *
-                  </label>
-                  <Input
-                    value={formData.empname}
-                    onChange={(e) => setFormData({ ...formData, empname: e.target.value })}
-                    required
-                    className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                  />
-                </div>
-                
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Department
-                  </label>
-                  <select
-                    value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className={`w-full px-4 py-2 ${backgroundStyles.selectBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                  >
-                    <option value="" className={backgroundStyles.selectOption}>Select Department</option>
-                    {departments.map((department) => (
-                      <option key={department._id} value={department.name} className={backgroundStyles.selectOption}>
-                        {department.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Designation
-                  </label>
-                  <select
-                    value={formData.designation}
-                    onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                    className={`w-full px-4 py-2 ${backgroundStyles.selectBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                  >
-                    <option value="" className={backgroundStyles.selectOption}>Select Designation</option>
-                    {designations.map((designation) => (
-                      <option key={designation._id} value={designation.name} className={backgroundStyles.selectOption}>
-                        {designation.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Email
-                  </label>
-                  <Input
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                  />
-                </div>
-                
-                <div>
-                  <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                    Phone
-                  </label>
-                  <Input
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                  />
-                </div>
-                
-                {editingEmployee && (
-                  <div>
-                    <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                      Status
-                    </label>
-                    <select
-                      value={formData.active}
-                      onChange={(e) => setFormData({ ...formData, active: e.target.value as 'Y' | 'N' })}
-                      className={`w-full px-4 py-2 ${backgroundStyles.selectBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                    >
-                      <option value="Y" className={backgroundStyles.selectOption}>Active</option>
-                      <option value="N" className={backgroundStyles.selectOption}>Inactive</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-              
-              <div className="flex gap-4">
-                <Button 
-                  type="submit"
-                  className={backgroundStyles.buttonPrimary}
-                >
-                  {editingEmployee ? 'Update Employee' : 'Create Employee'}
-                </Button>
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => {
-                    setActiveTab('list');
-                    setEditingEmployee(null);
-                    setFormData({
-                      empno: '',
-                      empname: '',
-                      department: '',
-                      designation: '',
-                      email: '',
-                      phone: '',
-                      active: 'Y'
-                    });
-                  }}
-                  className={backgroundStyles.buttonSecondary}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
+            <EmployeeMasterForm
+              formData={formData}
+              departments={departments}
+              designations={designations}
+              editing={!!editingEmployee}
+              styles={backgroundStyles}
+              onChange={setFormData}
+              onSubmit={handleSubmit}
+              onCancel={() => {
+                setActiveTab('list');
+                setEditingEmployee(null);
+                setFormData(emptyEmployeeFormValues());
+              }}
+            />
           </div>
         </TabsContent>
 
         <TabsContent value="departments">
           <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
-            <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-6`}>Departments</h2>
-            {isAdmin && (
-            <form onSubmit={handleDepartmentSubmit} className="flex flex-col gap-4 md:flex-row md:items-end">
-              <div className="flex-1">
-                <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                  Department Name
-                </label>
-                <Input
-                  value={departmentFormName}
-                  onChange={(e) => setDepartmentFormName(e.target.value)}
-                  required
-                  className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" className={backgroundStyles.buttonPrimary}>
-                  {editingDepartmentId ? 'Update Department' : 'Add Department'}
-                </Button>
-                {editingDepartmentId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={backgroundStyles.buttonSecondary}
-                    onClick={() => {
-                      setEditingDepartmentId(null);
-                      setDepartmentFormName('');
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </form>
-            )}
-
-            <div className="mt-6">
-              <ResponsiveTable
-                columns={[
-                  { key: 'name', label: 'Department' },
-                  { key: 'actions', label: 'Actions' }
-                ]}
-                data={departments.map((department) => ({
-                  name: department.name,
-                  actions: isAdmin ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        className={`p-1 ${backgroundStyles.buttonPrimary} rounded-lg transition-all duration-300`}
-                        title="Edit department"
-                        aria-label="Edit department"
-                        onClick={() => {
-                          setEditingDepartmentId(department._id);
-                          setDepartmentFormName(department.name);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        className={`p-1 ${backgroundStyles.buttonDestructive} rounded-lg transition-all duration-300`}
-                        title="Delete department"
-                        aria-label="Delete department"
-                        onClick={() => handleDeleteDepartment(department._id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : null
-                }))}
-                variant={theme === 'light' ? 'light' : 'glassmorphic'}
-              />
-            </div>
+            <OrgHierarchyPanel
+              title="Departments"
+              itemLabel="Department"
+              items={departments}
+              name={departmentFormName}
+              parentId={departmentParentId}
+              editingId={editingDepartmentId}
+              isAdmin={isAdmin}
+              styles={backgroundStyles}
+              onNameChange={setDepartmentFormName}
+              onParentChange={setDepartmentParentId}
+              onSubmit={handleDepartmentSubmit}
+              onEdit={(department) => {
+                setEditingDepartmentId(department._id);
+                setDepartmentFormName(department.name);
+                setDepartmentParentId(department.parentId || '');
+              }}
+              onDelete={handleDeleteDepartment}
+              onCancel={() => {
+                setEditingDepartmentId(null);
+                setDepartmentFormName('');
+                setDepartmentParentId('');
+              }}
+            />
           </div>
         </TabsContent>
 
         <TabsContent value="designations">
           <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
-            <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-6`}>Designation</h2>
-            {isAdmin && (
-            <form onSubmit={handleDesignationSubmit} className="flex flex-col gap-4 md:flex-row md:items-end">
-              <div className="flex-1">
-                <label className={`block text-sm font-medium mb-1 ${backgroundStyles.labelText}`}>
-                  Designation Name
-                </label>
-                <Input
-                  value={designationFormName}
-                  onChange={(e) => setDesignationFormName(e.target.value)}
-                  required
-                  className={`${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" className={backgroundStyles.buttonPrimary}>
-                  {editingDesignationId ? 'Update Designation' : 'Add Designation'}
-                </Button>
-                {editingDesignationId && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={backgroundStyles.buttonSecondary}
-                    onClick={() => {
-                      setEditingDesignationId(null);
-                      setDesignationFormName('');
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </form>
-            )}
-
-            <div className="mt-6">
-              <ResponsiveTable
-                columns={[
-                  { key: 'name', label: 'Designation' },
-                  { key: 'actions', label: 'Actions' }
-                ]}
-                data={designations.map((designation) => ({
-                  name: designation.name,
-                  actions: isAdmin ? (
-                    <div className="flex items-center gap-2">
-                      <button
-                        className={`p-1 ${backgroundStyles.buttonPrimary} rounded-lg transition-all duration-300`}
-                        title="Edit designation"
-                        aria-label="Edit designation"
-                        onClick={() => {
-                          setEditingDesignationId(designation._id);
-                          setDesignationFormName(designation.name);
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        className={`p-1 ${backgroundStyles.buttonDestructive} rounded-lg transition-all duration-300`}
-                        title="Delete designation"
-                        aria-label="Delete designation"
-                        onClick={() => handleDeleteDesignation(designation._id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : null
-                }))}
-                variant={theme === 'light' ? 'light' : 'glassmorphic'}
-              />
-            </div>
+            <OrgHierarchyPanel
+              title="Designations"
+              itemLabel="Designation"
+              items={designations}
+              name={designationFormName}
+              parentId={designationParentId}
+              editingId={editingDesignationId}
+              isAdmin={isAdmin}
+              styles={backgroundStyles}
+              onNameChange={setDesignationFormName}
+              onParentChange={setDesignationParentId}
+              onSubmit={handleDesignationSubmit}
+              onEdit={(designation) => {
+                setEditingDesignationId(designation._id);
+                setDesignationFormName(designation.name);
+                setDesignationParentId(designation.parentId || '');
+              }}
+              onDelete={handleDeleteDesignation}
+              onCancel={() => {
+                setEditingDesignationId(null);
+                setDesignationFormName('');
+                setDesignationParentId('');
+              }}
+            />
           </div>
         </TabsContent>
 
@@ -1218,6 +1255,19 @@ export default function EmployeeManagementPage() {
                 />
               )}
             </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="issued-items">
+          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+            {selectedEmployee && (
+              <EmployeeIssuedItemsPanel
+                empno={selectedEmployee.empno}
+                empname={selectedEmployee.empname}
+                isAdmin={isAdmin}
+                styles={backgroundStyles}
+              />
+            )}
           </div>
         </TabsContent>
       </Tabs>
