@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./design-system.css";
 import 'react-datepicker/dist/react-datepicker.css';
 import { Providers } from './providers';
 import { Inter, Heebo } from 'next/font/google';
@@ -33,6 +34,11 @@ export const metadata: Metadata = {
   description: "Every Asset. One Scan. Total Control. Enterprise-grade asset and equipment tagging for modern construction & EPC operations.",
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -41,7 +47,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head />
-      <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${heebo.variable} antialiased ${inter.className}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${heebo.variable} ${geistSans.className} antialiased`}>
         <Providers>
           <AuthProvider>
             <div className="min-h-screen flex flex-col">

@@ -6,6 +6,7 @@ import type { AssetCurrentCalibration } from '@/types/unified-asset';
 import { isHistoricalRecord, useAssetRecords } from '@/lib/use-asset-records';
 import AssetRecordHistory, { CalibrationRecordDisplay } from '@/components/AssetRecordHistory';
 import { validateCalibrationRecord } from '@/lib/asset-record-validation';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 function toDateInput(value: string | Date | null | undefined): string {
   if (!value) return '';
@@ -68,7 +69,7 @@ export default function AssetCalibrationEditor({
   return (
     <div className="space-y-4">
       {loadError && <p role="alert" className={fap.errorBox}>{loadError}</p>}
-      {loading ? <p className={fap.textMuted}>Loading calibration…</p> : !canEdit ? (
+      {loading ? <EpcoraSpinner label="Loading calibration…" /> : !canEdit ? (
         current ? <CalibrationRecordDisplay value={current} /> : <p className={fap.textMuted}>No current calibration.</p>
       ) : <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="space-y-4">
       <p className={`text-xs ${fap.textMuted}`}>Fields marked * are required. Expired certificates appear in read-only history; add a new certificate here.</p>

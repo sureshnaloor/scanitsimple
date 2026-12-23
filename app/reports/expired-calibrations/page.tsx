@@ -248,7 +248,7 @@ export default function ExpiredCalibrationsReport() {
                 <div className="relative z-20 flex justify-center items-center min-h-screen">
                     <div className={`${styles.headerBg} rounded-2xl p-8`}>
                         <div className={`animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${styles.spinnerColor} mx-auto`}></div>
-                        <p className={`${styles.textColor} mt-4 text-center`}>Loading expired calibrations...</p>
+                        <p className="sr-only">Loading expired calibrations…</p>
                     </div>
                 </div>
             </div>

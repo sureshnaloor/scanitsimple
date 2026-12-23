@@ -1,0 +1,673 @@
+/* ScanItSimple — unified product and marketing design system */
+
+:root {
+    /* Primitive palette (OKLCH) */
+    --p-canvas: oklch(0.975 0.008 220);
+    --p-surface: oklch(0.994 0.003 210);
+    --p-surface-subtle: oklch(0.955 0.012 215);
+    --p-surface-hover: oklch(0.935 0.018 210);
+    --p-ink: oklch(0.25 0.035 235);
+    --p-muted: oklch(0.48 0.025 230);
+    --p-faint: oklch(0.58 0.022 230);
+    --p-line: oklch(0.885 0.016 220);
+    --p-accent: oklch(0.50 0.105 210);
+    --p-accent-strong: oklch(0.41 0.095 215);
+    --p-accent-soft: oklch(0.94 0.035 205);
+    --p-accent-contrast: oklch(0.99 0.005 200);
+    --p-gold: oklch(0.78 0.135 80);
+    --p-gold-deep: oklch(0.61 0.125 68);
+
+    /* Semantic surfaces */
+    --surface-canvas: var(--p-canvas);
+    --surface-card: var(--p-surface);
+    --surface-subtle: var(--p-surface-subtle);
+    --surface-hover: var(--p-surface-hover);
+    --surface-overlay: color-mix(in oklch, var(--p-surface) 96%, transparent);
+    --content-primary: var(--p-ink);
+    --content-secondary: var(--p-muted);
+    --content-muted: var(--p-faint);
+    --border-subtle: var(--p-line);
+    --action-primary: var(--p-accent);
+    --action-primary-hover: var(--p-accent-strong);
+    --action-primary-contrast: var(--p-accent-contrast);
+
+    /* Component tokens */
+    --header-bg: color-mix(in oklch, var(--p-surface) 92%, transparent);
+    --sidebar-bg: var(--p-surface);
+    --card-shadow: 0 1px 2px color-mix(in oklch, var(--p-ink) 5%, transparent), 0 12px 32px -24px color-mix(in oklch, var(--p-ink) 24%, transparent);
+    --card-shadow-hover: 0 18px 44px -24px color-mix(in oklch, var(--p-accent) 35%, transparent);
+    --control-shadow: inset 0 1px 0 color-mix(in oklch, var(--p-surface) 75%, transparent);
+
+    /* Existing application aliases */
+    --color-primary-dark: var(--surface-canvas);
+    --color-primary-navy: var(--surface-card);
+    --color-primary-slate: var(--surface-subtle);
+    --color-primary-light: var(--border-subtle);
+    --color-accent-teal: var(--action-primary);
+    --color-accent-teal-dark: var(--action-primary-hover);
+    --color-accent-teal-glow: color-mix(in oklch, var(--p-accent) 12%, transparent);
+    --color-accent-orange: var(--p-gold-deep);
+    --color-accent-orange-glow: color-mix(in oklch, var(--p-gold) 18%, transparent);
+    --color-text-primary: var(--content-primary);
+    --color-text-secondary: var(--content-secondary);
+    --color-text-muted: var(--content-muted);
+    --color-success: oklch(0.52 0.13 155);
+    --color-warning: oklch(0.62 0.13 70);
+    --color-error: oklch(0.55 0.19 25);
+    --hero-gradient: linear-gradient(135deg, var(--surface-card), var(--p-accent-soft));
+    --category-gradient: linear-gradient(180deg, var(--surface-card), var(--surface-subtle));
+    --glass-bg: var(--surface-card);
+    --glass-border: var(--border-subtle);
+    --grid-line: color-mix(in oklch, var(--p-ink) 5%, transparent);
+    --shadow-glow-teal: 0 12px 32px -20px color-mix(in oklch, var(--p-accent) 55%, transparent);
+    --shadow-glow-orange: 0 12px 32px -20px color-mix(in oklch, var(--p-gold) 55%, transparent);
+
+    /* Marketing aliases */
+    --color-epc-primary: var(--p-accent-strong);
+    --color-epc-secondary: var(--p-accent);
+    --color-gold: var(--p-gold);
+    --color-gold-deep: var(--p-gold-deep);
+    --color-ink: var(--p-ink);
+    --color-navy: var(--p-ink);
+    --color-body: var(--p-muted);
+    --color-mist: var(--p-surface-subtle);
+    --color-line: var(--p-line);
+
+    --background: 210 20% 97%;
+    --foreground: 225 25% 17%;
+    --card: 0 0% 100%;
+    --card-foreground: 225 25% 17%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 225 25% 17%;
+    --primary: 199 82% 31%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 204 25% 94%;
+    --secondary-foreground: 225 25% 17%;
+    --muted: 204 20% 94%;
+    --muted-foreground: 218 12% 40%;
+    --accent: 195 35% 92%;
+    --accent-foreground: 199 82% 25%;
+    --border: 210 17% 86%;
+    --input: 210 17% 83%;
+    --ring: 199 82% 36%;
+    --radius: 0.75rem;
+    color-scheme: light;
+  }
+
+  .dark {
+    --p-canvas: oklch(0.185 0.018 235);
+    --p-surface: oklch(0.225 0.022 232);
+    --p-surface-subtle: oklch(0.265 0.025 230);
+    --p-surface-hover: oklch(0.30 0.028 225);
+    --p-ink: oklch(0.95 0.008 220);
+    --p-muted: oklch(0.75 0.018 225);
+    --p-faint: oklch(0.65 0.02 225);
+    --p-line: oklch(0.34 0.025 230);
+    --p-accent: oklch(0.76 0.105 195);
+    --p-accent-strong: oklch(0.82 0.09 195);
+    --p-accent-soft: oklch(0.29 0.04 210);
+    --p-accent-contrast: oklch(0.19 0.025 225);
+    --p-gold: oklch(0.80 0.125 80);
+    --p-gold-deep: oklch(0.77 0.12 75);
+    --color-epc-primary: var(--p-accent-strong);
+    --color-epc-secondary: var(--p-accent);
+    --color-ink: oklch(0.18 0.022 235);
+    --color-navy: var(--p-ink);
+    --color-body: var(--p-muted);
+    --background: 228 18% 12%;
+    --foreground: 210 20% 96%;
+    --card: 224 17% 16%;
+    --card-foreground: 210 20% 96%;
+    --popover: 224 17% 16%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 190 65% 62%;
+    --primary-foreground: 225 25% 12%;
+    --secondary: 222 15% 20%;
+    --secondary-foreground: 210 20% 96%;
+    --muted: 222 15% 20%;
+    --muted-foreground: 215 15% 72%;
+    --accent: 210 20% 22%;
+    --accent-foreground: 190 70% 72%;
+    --border: 220 14% 28%;
+    --input: 220 14% 31%;
+    --ring: 190 65% 62%;
+    color-scheme: dark;
+  }
+
+  html {
+    background: var(--surface-canvas);
+  }
+
+  body {
+    background: var(--surface-canvas);
+    color: var(--content-primary);
+    font-family: var(--font-geist-sans), sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--p-accent) 24%, transparent);
+    color: var(--content-primary);
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--action-primary);
+    outline-offset: 3px;
+  }
+
+  button, [role='button'], a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled), [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-subtle) transparent;
+  }
+
+.app-surface {
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--surface-card);
+    box-shadow: var(--card-shadow);
+  }
+
+  .app-page {
+    min-height: 100dvh;
+    background:
+      radial-gradient(circle at 92% 0%, color-mix(in oklch, var(--p-accent) 5%, transparent), transparent 28rem),
+      var(--surface-canvas);
+    color: var(--content-primary);
+  }
+
+  .app-page-container {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding: 32px 24px 48px;
+  }
+
+  .app-page-title {
+    color: var(--content-primary);
+    font-family: var(--font-heebo), sans-serif;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+
+  .app-page-subtitle {
+    max-width: 68ch;
+    margin-top: 8px;
+    color: var(--content-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .app-eyebrow {
+    color: var(--action-primary);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  .app-icon-box {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in oklch, var(--p-accent) 18%, var(--border-subtle));
+    border-radius: 12px;
+    background: var(--p-accent-soft);
+    color: var(--action-primary);
+  }
+
+  .app-control {
+    min-height: 42px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    background: var(--surface-card);
+    box-shadow: var(--control-shadow);
+    color: var(--content-primary);
+    transition: border-color 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out;
+  }
+
+  .app-control:hover {
+    border-color: color-mix(in oklch, var(--p-accent) 45%, var(--border-subtle));
+  }
+
+  .app-control:focus-within, .app-control:focus {
+    border-color: var(--action-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--p-accent) 15%, transparent);
+    outline: none;
+  }
+
+  .app-btn-primary, .app-btn-secondary, .app-btn-danger {
+    display: inline-flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.25;
+    transition: transform 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+
+  .app-btn-primary {
+    border: 1px solid var(--action-primary);
+    background: var(--action-primary);
+    color: var(--action-primary-contrast);
+    box-shadow: 0 6px 16px -10px color-mix(in oklch, var(--p-accent) 80%, transparent);
+  }
+
+  .app-btn-primary:hover {
+    border-color: var(--action-primary-hover);
+    background: var(--action-primary-hover);
+    transform: translateY(-1px);
+  }
+
+  .app-btn-secondary {
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-card);
+    color: var(--content-secondary);
+  }
+
+  .app-btn-secondary:hover {
+    border-color: color-mix(in oklch, var(--p-accent) 45%, var(--border-subtle));
+    background: var(--p-accent-soft);
+    color: var(--action-primary);
+  }
+
+  .app-btn-danger {
+    border: 1px solid color-mix(in oklch, var(--color-error) 35%, var(--border-subtle));
+    background: color-mix(in oklch, var(--color-error) 8%, var(--surface-card));
+    color: var(--color-error);
+  }
+
+  .app-btn-primary:active, .app-btn-secondary:active, .app-btn-danger:active {
+    transform: translateY(0);
+  }
+
+  .app-btn-primary:disabled, .app-btn-secondary:disabled, .app-btn-danger:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    transform: none;
+  }
+
+  .glass-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--surface-card);
+    box-shadow: var(--card-shadow);
+    backdrop-filter: none;
+  }
+
+  .app-data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--content-primary);
+    font-size: 0.8125rem;
+  }
+
+  .app-data-table thead {
+    background: var(--surface-subtle);
+  }
+
+  .app-data-table th {
+    height: 44px;
+    padding: 10px 16px;
+    color: var(--content-secondary);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .app-data-table td {
+    border-top: 1px solid var(--border-subtle);
+    padding: 13px 16px;
+    color: var(--content-secondary);
+    vertical-align: middle;
+  }
+
+  .app-data-table tbody tr {
+    transition: background-color 150ms ease-out;
+  }
+
+  .app-data-table tbody tr:hover {
+    background: var(--p-accent-soft);
+  }
+
+  .app-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    padding: 3px 9px;
+    color: var(--content-secondary);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    line-height: 1.4;
+  }
+
+  /* Shared table normalization for legacy responsive tables */
+  table thead tr {
+    border-color: var(--border-subtle) !important;
+    background: var(--surface-subtle) !important;
+  }
+
+  table thead th {
+    border-color: var(--border-subtle) !important;
+    background: transparent !important;
+    color: var(--content-secondary) !important;
+    font-size: 0.6875rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.055em !important;
+  }
+
+  table tbody tr {
+    border-color: var(--border-subtle) !important;
+    background: var(--surface-card) !important;
+  }
+
+  table tbody tr:nth-child(even) {
+    background: color-mix(in oklch, var(--surface-subtle) 52%, var(--surface-card)) !important;
+  }
+
+  table tbody tr:hover {
+    background: var(--p-accent-soft) !important;
+  }
+
+  table tbody td {
+    border-color: var(--border-subtle) !important;
+    background: transparent !important;
+    color: var(--content-secondary);
+  }
+
+  /* Landing theme bridge: named brand utilities now follow the active theme */
+  .marketing-shell {
+    min-height: 100dvh;
+    background: var(--surface-canvas);
+    color: var(--content-secondary);
+  }
+
+  /* Brand-critical dark panels must never inherit a light theme surface. */
+  .marketing-shell .bg-navy {
+    background-color: #0a1b33 !important;
+  }
+
+  .marketing-shell .bg-ink {
+    background-color: #05052d !important;
+  }
+
+  /* The original gold hero is a fixed brand signature in every theme. */
+  .marketing-shell #top {
+    --color-epc-primary: #074e84;
+    --color-epc-secondary: #2380c6;
+    --color-gold: #fcbc45;
+    --color-gold-deep: #e8a020;
+    --color-ink: #05052d;
+    --color-navy: #0a1b33;
+    --color-body: #505e6b;
+    background-color: #fcbc45 !important;
+  }
+
+  .marketing-shell #top .bg-white {
+    background-color: #fff !important;
+  }
+
+  .marketing-shell #top .text-body {
+    color: #505e6b !important;
+  }
+
+  .marketing-shell #top .text-ink {
+    color: #05052d !important;
+  }
+
+  .marketing-shell #top .text-epc-primary {
+    color: #074e84 !important;
+  }
+
+  .marketing-shell #top .text-epc-secondary {
+    color: #2380c6 !important;
+  }
+
+  .marketing-shell #top .hover\:text-gold:hover {
+    color: #fcbc45 !important;
+  }
+
+  .marketing-shell #top .bordered-heading {
+    border: 0;
+    border-left: 4px solid #2380c6;
+    padding: 0 0 0 1.25rem;
+    color: #074e84;
+  }
+
+  .marketing-shell #top .btn-primary {
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: #074e84;
+    padding: 1rem 2rem;
+    color: #fff;
+    font-family: var(--font-heebo), sans-serif;
+    font-size: 0.875rem;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+  }
+
+  .marketing-shell #top .btn-primary:hover {
+    background: #2380c6;
+    color: #fff;
+    transform: none;
+  }
+
+  .marketing-shell .bg-white {
+    background-color: var(--surface-card) !important;
+  }
+
+  .marketing-shell .bg-mist, .marketing-shell .bg-mist\/60, .marketing-shell .bg-mist\/80 {
+    background-color: var(--surface-subtle) !important;
+  }
+
+  .marketing-shell .text-navy, .marketing-shell .text-navy\/85 {
+    color: var(--content-primary) !important;
+  }
+
+  .marketing-shell .text-body, .marketing-shell .text-body\/70, .marketing-shell .text-body\/60 {
+    color: var(--content-secondary) !important;
+  }
+
+  .marketing-shell .border-line, .marketing-shell .divide-line > * {
+    border-color: var(--border-subtle) !important;
+  }
+
+  .marketing-shell .service-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--surface-card);
+    box-shadow: var(--card-shadow);
+    transition: transform 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+  }
+
+  .marketing-shell .service-card::before {
+    display: none;
+  }
+
+  .marketing-shell .service-card:hover {
+    border-color: color-mix(in oklch, var(--p-accent) 35%, var(--border-subtle));
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-4px);
+  }
+
+  .marketing-shell .icon-chip {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: var(--p-accent-soft);
+    color: var(--action-primary);
+    box-shadow: none;
+  }
+
+  .marketing-shell .bordered-heading {
+    border: 0;
+    padding: 0;
+  }
+
+  .marketing-shell .btn-primary, .marketing-shell .btn-gold, .marketing-shell .btn-outline {
+    min-height: 48px;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-family: var(--font-geist-sans), sans-serif;
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    transition: transform 160ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+  }
+
+  .marketing-shell .btn-primary {
+    border: 1px solid var(--action-primary);
+    background: var(--action-primary);
+    color: var(--action-primary-contrast);
+  }
+
+  .marketing-shell .btn-primary:hover {
+    background: var(--action-primary-hover);
+    color: var(--action-primary-contrast);
+    transform: translateY(-1px);
+  }
+
+  .marketing-shell .btn-gold {
+    border: 1px solid var(--p-gold);
+    background: var(--p-gold);
+    color: oklch(0.22 0.035 235);
+  }
+
+  .marketing-shell .btn-outline {
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-card);
+    color: var(--content-primary);
+  }
+
+  .marketing-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(90deg, color-mix(in oklch, var(--p-accent) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in oklch, var(--p-accent) 5%, transparent) 1px, transparent 1px),
+      var(--surface-canvas);
+    background-size: 56px 56px;
+  }
+
+  .marketing-hero::after {
+    position: absolute;
+    width: 620px;
+    height: 620px;
+    right: -220px;
+    top: -240px;
+    border: 1px solid color-mix(in oklch, var(--p-accent) 18%, transparent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 80px color-mix(in oklch, var(--p-accent) 3%, transparent), 0 0 0 160px color-mix(in oklch, var(--p-accent) 2%, transparent);
+    content: '';
+    pointer-events: none;
+  }
+
+  .hero-product-frame {
+    border: 1px solid color-mix(in oklch, white 12%, transparent);
+    border-radius: 24px;
+    background: oklch(0.20 0.025 235);
+    box-shadow: 0 40px 80px -40px oklch(0.12 0.025 235 / 0.8);
+    color: oklch(0.95 0.008 220);
+  }
+
+  .hero-scan-corner {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-color: var(--p-gold);
+  }
+
+  .marketing-dark-panel {
+    background: oklch(0.20 0.025 235) !important;
+    color: oklch(0.88 0.015 220);
+}
+
+@media (max-width: 767px) {
+  .app-page-container {
+    padding: 24px 16px 40px;
+  }
+
+  .app-page-title {
+    font-size: 1.75rem;
+  }
+}
+
+  /* Every legacy loading spinner uses the EPCORA brand mark. */
+  .animate-spin {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent url('/images/others/epcora-mark.svg') center / contain no-repeat !important;
+    color: transparent !important;
+    fill: transparent !important;
+    stroke: transparent !important;
+    animation: epcora-logo-spin 1.25s linear infinite !important;
+  }
+
+  .dark .animate-spin {
+    background-image: url('/images/others/epcora-mark-dark.svg') !important;
+  }
+
+  .employee-records-table table {
+    min-width: 1560px;
+    table-layout: fixed;
+  }
+
+  .employee-records-table th,
+  .employee-records-table td {
+    padding-right: 8px !important;
+    padding-left: 8px !important;
+  }
+
+  .employee-records-table td > div {
+    min-width: 0;
+  }
+
+.epcora-logo-spin {
+  transform-origin: center;
+  animation: epcora-logo-spin 1.25s linear infinite;
+  will-change: transform;
+}
+
+@keyframes epcora-logo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .epcora-logo-spin,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .marketing-shell .service-card, .app-btn-primary, .app-btn-secondary, .app-btn-danger {
+    transition: none;
+    transform: none !important;
+  }
+}

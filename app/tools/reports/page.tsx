@@ -344,7 +344,7 @@ export default function ToolsReportsPage() {
     return (
       <div className={`${backgroundStyles.container} flex items-center justify-center`}>
         <div className={`animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 ${backgroundStyles.spinnerColor}`}></div>
-        <p className={`${backgroundStyles.textColor} ml-4`}>Loading...</p>
+        <p className="sr-only">Loading tool reports…</p>
       </div>
     );
   }

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { DisposedMaterial } from '@/types/projectreturnmaterials';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 export default function DisposedMaterialDetailPage() {
   const params = useParams();
@@ -60,7 +61,7 @@ export default function DisposedMaterialDetailPage() {
     return (
       <div className="container mx-auto p-4 min-h-screen bg-gray-50 dark:bg-gray-900">
         <div className="flex items-center justify-center h-64">
-          <div className="text-gray-500 dark:text-gray-400">Loading disposed material...</div>
+          <EpcoraSpinner size="lg" label="Loading disposed material…" />
         </div>
       </div>
     );

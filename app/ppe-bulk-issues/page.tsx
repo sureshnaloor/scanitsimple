@@ -10,6 +10,7 @@ import { useAccess } from '@/lib/use-access';
 import ResponsiveTable from '@/components/ui/responsive-table';
 import SearchableEmployeeSelect from '@/components/SearchableEmployeeSelect';
 import SearchablePPESelect from '@/components/SearchablePPESelect';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface PPEBulkFormData {
   departmentOrProjectName: string;
@@ -186,7 +187,7 @@ export default function PPEBulkIssuesPage() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <div className="text-center py-8">Loading...</div>
+                <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading bulk PPE issues…" /></div>
               ) : (
                 <ResponsiveTable columns={columns} data={tableData} />
               )}
@@ -239,7 +240,7 @@ export default function PPEBulkIssuesPage() {
                     {currentStock !== null && (
                       <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-md">
                         <p className="text-sm text-blue-800">
-                          <strong>Current Stock:</strong> {stockLoading ? 'Loading...' : currentStock} units
+                          <strong>Current Stock:</strong> {stockLoading ? <EpcoraSpinner size="sm" className="mx-1 align-middle" label="Loading current stock…" /> : currentStock} units
                         </p>
                         {currentStock === 0 && (
                           <p className="text-sm text-red-600 mt-1">

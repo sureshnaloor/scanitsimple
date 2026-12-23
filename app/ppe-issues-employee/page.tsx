@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import ResponsiveTable from '@/components/ui/responsive-table';
 import { useToast } from '@/components/ui/toaster';
 import SearchableEmployeeSelect from '@/components/SearchableEmployeeSelect';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 type EmployeeIssueRow = {
   type: 'Individual' | 'Bulk';
@@ -122,7 +123,7 @@ export default function PPEIssuesEmployeePage() {
               />
             </div>
             <Button onClick={() => fetchByEmployee()} disabled={loading || (!selectedEmpNumber && !selectedEmpName)}>
-              {loading ? 'Loading...' : 'Fetch'}
+              {loading ? <EpcoraSpinner size="sm" label="Loading PPE issues…" /> : 'Fetch'}
             </Button>
           </div>
         </CardContent>
@@ -130,7 +131,7 @@ export default function PPEIssuesEmployeePage() {
 
       <div className="mt-6">
         {loading ? (
-          <div className="text-center py-8">Loading...</div>
+          <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading PPE issues…" /></div>
         ) : (
           <ResponsiveTable columns={columns as any} data={rows as any} />
         )}

@@ -49,7 +49,7 @@ export default function Sidebar() {
       style={{ width: SIDEBAR_WIDTH }}
     >
       <div className="flex h-full flex-col">
-        <div className="flex-1 overflow-y-auto overflow-x-hidden py-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden py-5">
           {activeSection && subLinks.length > 0 ? (
             <SidebarNavContent activeSection={activeSection} styles={sidebarStyles} />
           ) : (
@@ -64,21 +64,21 @@ export default function Sidebar() {
           )}
         </div>
 
-        <div className={cn('px-3 py-3 space-y-2', sidebarStyles.footerBg)}>
-          <div className={cn('text-[9px]', sidebarStyles.footerLabel)}>
+        <div className={cn('px-4 py-4 space-y-3', sidebarStyles.footerBg)}>
+          <div className={cn('text-[10px]', sidebarStyles.footerLabel)}>
             <div className="font-semibold uppercase tracking-wider mb-0.5">Time</div>
-            <div className={cn('text-[10px] font-mono', sidebarStyles.footerValue)}>
+            <div className={cn('text-[11px] font-mono', sidebarStyles.footerValue)}>
               {currentTime || '—'}
             </div>
           </div>
-          <div className={cn('text-[9px]', sidebarStyles.footerLabel)}>
+          <div className={cn('text-[10px]', sidebarStyles.footerLabel)}>
             <div className="font-semibold uppercase tracking-wider mb-0.5">Location</div>
             {location.lat && location.lon ? (
-              <div className={cn('text-[10px] font-mono', sidebarStyles.footerValue)}>
+              <div className={cn('text-[11px] font-mono', sidebarStyles.footerValue)}>
                 {location.lat.toFixed(4)}, {location.lon.toFixed(4)}
               </div>
             ) : (
-              <div className={cn('text-[10px] font-mono', sidebarStyles.footerValueSecondary)}>
+              <div className={cn('text-[11px] font-mono', sidebarStyles.footerValueSecondary)}>
                 —
               </div>
             )}

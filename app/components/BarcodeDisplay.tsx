@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface BarcodeDisplayProps {
   value: string;
@@ -154,7 +155,7 @@ export default function BarcodeDisplay({ value }: BarcodeDisplayProps) {
             </div>
 
             {loadingDetails ? (
-              <div className="text-center py-8 text-gray-500">Loading details...</div>
+              <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading asset details…" /></div>
             ) : (
               <div className="space-y-5">
                 {/* Material Section */}

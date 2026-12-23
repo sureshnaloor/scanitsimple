@@ -1,28 +1,28 @@
-'use client';
-
-import { Loader2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import EpcoraSpinner from './EpcoraSpinner';
 
 interface LoadingProps {
-    message?: string;
-    size?: 'sm' | 'md' | 'lg';
-    className?: string;
+  message?: string;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+  fullScreen?: boolean;
 }
 
-export default function Loading({ 
-    message = 'Loading...', 
-    size = 'md',
-    className = ''
+export default function Loading({
+  message = 'Loading…',
+  size = 'md',
+  className = '',
+  fullScreen = false,
 }: LoadingProps) {
-    const sizeClasses = {
-        sm: 'h-4 w-4',
-        md: 'h-6 w-6',
-        lg: 'h-8 w-8'
-    };
-
-    return (
-        <div className={`flex flex-col items-center justify-center gap-3 ${className}`}>
-            <Loader2 className={`animate-spin text-blue-600 dark:text-blue-400 ${sizeClasses[size]}`} />
-            <p className="text-sm text-gray-600 dark:text-gray-400">{message}</p>
-        </div>
-    );
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-4 text-center',
+        fullScreen && 'min-h-dvh w-full bg-primary-dark px-6',
+        className
+      )}
+    >
+      <EpcoraSpinner size={size} label={message} />
+    </div>
+  );
 }

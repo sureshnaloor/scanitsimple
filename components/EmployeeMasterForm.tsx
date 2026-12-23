@@ -13,6 +13,7 @@ import {
   normalizeEmployeeLocationType,
   type EmployeeLocationOption,
 } from '@/lib/employee-locations';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface LookupItem {
   _id: string;
@@ -358,7 +359,7 @@ export function EmployeeMasterForm({
                   className={selectClass}
                 >
                   <option value="" className={styles.selectOption}>
-                    {locationsLoading ? 'Loading locations…' : 'Select existing location'}
+                    Select existing location
                   </option>
                   {formData.location && !availableLocations.some((option) => option.label === formData.location) && (
                     <option value={formData.location} disabled>{formData.location} (existing value — unchanged)</option>
@@ -369,6 +370,7 @@ export function EmployeeMasterForm({
                     </option>
                   ))}
                 </select>
+                {locationsLoading && <div className="mt-2 flex justify-end"><EpcoraSpinner size="sm" label="Loading locations…" /></div>}
                 {locationLoadError && <p role="alert" className="mt-1 text-sm text-red-500">{locationLoadError}</p>}
                 {!locationsLoading && !locationLoadError && locationType && availableLocations.length === 0 && (
                   <p className={`mt-1 text-sm ${styles.searchInfo}`}>No existing locations for this type.</p>

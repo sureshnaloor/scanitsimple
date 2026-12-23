@@ -988,7 +988,7 @@ export default function PPEReportsPage() {
             {loading ? (
               <div className="py-16 text-center">
                 <ArrowPathIcon className="w-8 h-8 mx-auto animate-spin text-teal-400 mb-3" />
-                <p className="text-sm font-medium">Loading report records...</p>
+                <p className="sr-only">Loading report records…</p>
               </div>
             ) : filteredRows.length === 0 ? (
               <div className="py-16 text-center">

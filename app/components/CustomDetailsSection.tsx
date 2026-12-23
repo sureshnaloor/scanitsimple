@@ -5,6 +5,7 @@ import FixedAssetSection from '@/app/components/fixedasset/FixedAssetSection';
 import { fap } from '@/lib/fixedAssetPageDesign';
 import { useAccess } from '@/lib/use-access';
 import { fetchMasterOptions } from '@/lib/custom-fields';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 type AssetType =
   | 'portable'
@@ -415,7 +416,7 @@ export default function CustomDetailsSection({
         {error && <div className={fap.errorBox}>{error}</div>}
 
         {loading ? (
-          <div className={`text-sm ${fap.textSecondary}`}>Loading custom details…</div>
+          <div className="py-2"><EpcoraSpinner label="Loading custom details…" /></div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-[#2A3B4C]/50">
             <table className="min-w-full text-left text-sm">

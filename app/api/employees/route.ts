@@ -77,8 +77,11 @@ export async function GET(request: NextRequest) {
         }
         return left.empname.localeCompare(right.empname);
       });
-      employees.splice(limit);
     }
+
+    const paginatedEmployees = nameOnly && search
+      ? employees.slice(skip, skip + limit)
+      : employees;
 
     const response: PPEApiResponse<{
       records: Employee[];
@@ -86,7 +89,7 @@ export async function GET(request: NextRequest) {
     }> = {
       success: true,
       data: {
-        records: employees,
+        records: paginatedEmployees,
         pagination: {
           total,
           page,

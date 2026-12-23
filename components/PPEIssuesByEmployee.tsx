@@ -402,7 +402,7 @@ export default function PPEIssuesByEmployee({
           {loading ? (
             <div className="text-center py-8">
               <div className={`inline-block animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 ${theme === 'light' ? 'border-blue-500' : 'border-teal-400'}`}></div>
-              <p className={s.textColorMuted}>Loading historical PPE issues...</p>
+              <p className="sr-only">Loading historical PPE issues…</p>
             </div>
           ) : ppeIssues.length > 0 ? (
             <div className="overflow-x-auto">
@@ -453,7 +453,7 @@ export default function PPEIssuesByEmployee({
           {newIssuesLoading ? (
             <div className="text-center py-8">
               <div className={`inline-block animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 ${theme === 'light' ? 'border-blue-500' : 'border-teal-400'}`}></div>
-              <p className={s.textColorMuted}>Loading current PPE issues...</p>
+              <p className="sr-only">Loading current PPE issues…</p>
             </div>
           ) : newPpeIssues.length > 0 ? (
             <div className="overflow-x-auto">

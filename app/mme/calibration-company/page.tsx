@@ -5,6 +5,7 @@ import MasterDataPageShell from '@/app/components/MasterDataPageShell';
 import { useThemeSurfaces } from '@/lib/themePageStyles';
 import { fap } from '@/lib/fixedAssetPageDesign';
 import { useAccess } from '@/lib/use-access';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface CalibrationCompany {
   _id: string;
@@ -204,7 +205,7 @@ export default function MMECalibrationCompanyPage() {
       <div className={`${s.card} p-6`}>
         <h2 className={`${s.sectionTitle} mb-4`}>Calibration Companies</h2>
         {loading ? (
-          <p className={`text-sm ${fap.textSecondary}`}>Loading calibration companies...</p>
+          <div className="py-2"><EpcoraSpinner label="Loading calibration companies…" /></div>
         ) : companies.length === 0 ? (
           <p className={`text-sm ${fap.textSecondary}`}>No calibration companies found.</p>
         ) : (

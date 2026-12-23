@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useAccess } from '@/lib/use-access';
+import Loading from '@/app/components/Loading';
 
 /**
  * Page-level gate for admin-only screens (master data management etc.).
@@ -13,7 +14,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-t-2 border-b-2 border-blue-500" />
+        <Loading message="Checking access…" />
       </div>
     );
   }

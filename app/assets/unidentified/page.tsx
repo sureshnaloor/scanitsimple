@@ -5,7 +5,8 @@ import {
   SortingState,
   ColumnFiltersState
 } from '@tanstack/react-table';
-import { ArrowUpDown, Plus, Edit, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Plus, Edit, Trash2, PackageSearch } from 'lucide-react';
+import PageHeader from '@/app/components/PageHeader';
 import { useAccess } from '@/lib/use-access';
 import ResponsiveTanStackTable from '@/components/ui/responsive-tanstack-table';
 import { UnidentifiedItem } from '@/types/asset';
@@ -273,14 +274,14 @@ export default function UnidentifiedAssetsPage() {
             <>
               <button
                 onClick={() => setEditingItem(row.original)}
-                className="p-1 text-teal-400 hover:text-teal-300 transition-colors"
+                className="app-btn-secondary !min-h-9 !p-2 text-accent-teal"
                 title="Edit"
               >
                 <Edit className="h-4 w-4" />
               </button>
               <button
                 onClick={() => setDeleteItem(row.original)}
-                className="p-1 text-red-400 hover:text-red-300 transition-colors"
+                className="app-btn-danger !min-h-9 !p-2"
                 title="Delete"
               >
                 <Trash2 className="h-4 w-4" />
@@ -293,41 +294,31 @@ export default function UnidentifiedAssetsPage() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]">
-      {/* Animated background canvas */}
-      <canvas ref={canvasRef} className="absolute inset-0 z-10" />
-      
-      {/* Main content */}
-      <div className="relative z-20 flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6 min-h-screen">
-        {/* Header Section */}
-        <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-2xl p-6 shadow-xl">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent mb-2">
-                Unidentified Assets
-              </h1>
-              <p className="text-white/80 text-lg">Manage unidentified assets</p>
-            </div>
-            {isAdmin && (
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-2 px-6 py-3 bg-teal-500 hover:bg-teal-600 text-white rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
-              >
-                <Plus className="h-5 w-5" />
-                Add New
-              </button>
-            )}
-          </div>
-        </div>
+    <div className="app-page relative min-h-screen overflow-hidden">
+      <canvas ref={canvasRef} className="absolute inset-0 z-10 hidden dark:block" aria-hidden />
 
-        {/* Table Section */}
-        <div className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-lg shadow-xl">
+      <div className="app-page-container relative z-20">
+        <PageHeader
+          eyebrow="Asset register"
+          title="Unidentified Assets"
+          description="Review and resolve assets that still need identification and classification."
+          icon={PackageSearch}
+          meta={<span className="app-badge">{data.length} {data.length === 1 ? 'record' : 'records'}</span>}
+          actions={isAdmin ? (
+            <button onClick={() => setShowAddModal(true)} className="app-btn-primary">
+              <Plus className="h-4 w-4" />
+              Add New
+            </button>
+          ) : undefined}
+        />
+
+        <div className="app-surface overflow-hidden">
           {loading ? (
-            <div className="flex justify-center items-center h-32">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-teal-400"></div>
+            <div className="flex h-32 items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-t-2 border-accent-teal" />
             </div>
           ) : data.length === 0 ? (
-            <div className="text-center py-8 text-white/80">
+            <div className="px-6 py-10 text-center text-sm text-text-secondary">
               No unidentified items found. Click "Add New" to create one.
             </div>
           ) : (
@@ -465,14 +456,14 @@ function ItemFormModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-6 w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
-        <h2 className="text-2xl font-bold mb-4 text-white">
+      <div className="app-surface max-h-[90vh] w-full max-w-3xl overflow-y-auto p-6 shadow-2xl">
+        <h2 className="mb-4 text-2xl font-bold text-text-primary">
           {item ? 'Edit Unidentified Asset' : 'Add Unidentified Asset'}
         </h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Asset Description/Name *
               </label>
               <input
@@ -480,12 +471,12 @@ function ItemFormModal({
                 required
                 value={formData.assetdescription}
                 onChange={(e) => setFormData({ ...formData, assetdescription: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
                 placeholder="Enter asset description or name"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Manufacturer *
               </label>
               <input
@@ -493,11 +484,11 @@ function ItemFormModal({
                 required
                 value={formData.assetmanufacturer}
                 onChange={(e) => setFormData({ ...formData, assetmanufacturer: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Model *
               </label>
               <input
@@ -505,11 +496,11 @@ function ItemFormModal({
                 required
                 value={formData.assetmodel}
                 onChange={(e) => setFormData({ ...formData, assetmodel: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Serial Number *
               </label>
               <input
@@ -517,22 +508,22 @@ function ItemFormModal({
                 required
                 value={formData.assetserialnumber}
                 onChange={(e) => setFormData({ ...formData, assetserialnumber: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Possible Asset Number
               </label>
               <input
                 type="text"
                 value={formData.possibleassetnumber}
                 onChange={(e) => setFormData({ ...formData, possibleassetnumber: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Value (Estimated)
               </label>
               <input
@@ -540,98 +531,98 @@ function ItemFormModal({
                 step="0.01"
                 value={formData.assetvalue || ''}
                 onChange={(e) => setFormData({ ...formData, assetvalue: e.target.value ? parseFloat(e.target.value) : undefined })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Type (Estimated)
               </label>
               <input
                 type="text"
                 value={formData.assettype}
                 onChange={(e) => setFormData({ ...formData, assettype: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Category (Estimated)
               </label>
               <select
                 value={formData.assetcategory}
                 onChange={(e) => setFormData({ ...formData, assetcategory: e.target.value, assetsubcategory: '' })}
                 disabled={loadingCategories}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all disabled:opacity-50"
+                className="app-control w-full px-4 py-2 text-sm disabled:opacity-50"
               >
-                <option value="" className="bg-[#1a2332]">Select Category...</option>
+                <option value="" className="bg-primary-navy text-text-primary">Select Category...</option>
                 {categories.map((category) => (
-                  <option key={category._id} value={category.name} className="bg-[#1a2332]">
+                  <option key={category._id} value={category.name} className="bg-primary-navy text-text-primary">
                     {category.name}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Subcategory (Estimated)
               </label>
               <select
                 value={formData.assetsubcategory}
                 onChange={(e) => setFormData({ ...formData, assetsubcategory: e.target.value })}
                 disabled={loadingSubcategories || !formData.assetcategory || subcategories.length === 0}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="app-control w-full px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <option value="" className="bg-[#1a2332]">Select Subcategory...</option>
+                <option value="" className="bg-primary-navy text-text-primary">Select Subcategory...</option>
                 {subcategories.map((subcategory) => (
-                  <option key={subcategory._id} value={subcategory.name} className="bg-[#1a2332]">
+                  <option key={subcategory._id} value={subcategory.name} className="bg-primary-navy text-text-primary">
                     {subcategory.name}
                   </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Location
               </label>
               <input
                 type="text"
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Location Date
               </label>
               <input
                 type="date"
                 value={formData.locationdate}
                 onChange={(e) => setFormData({ ...formData, locationdate: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Custodian User
               </label>
               <input
                 type="text"
                 value={formData.custodianuser}
                 onChange={(e) => setFormData({ ...formData, custodianuser: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white mb-1">
+              <label className="mb-1 block text-sm font-medium text-text-secondary">
                 Custodian Name
               </label>
               <input
                 type="text"
                 value={formData.custodianname}
                 onChange={(e) => setFormData({ ...formData, custodianname: e.target.value })}
-                className="w-full px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl text-white placeholder-white/70 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition-all"
+                className="app-control w-full px-4 py-2 text-sm placeholder:text-text-muted"
               />
             </div>
           </div>
@@ -639,13 +630,13 @@ function ItemFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white rounded-xl transition-colors"
+              className="app-btn-secondary"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-teal-500 hover:bg-teal-600 text-white rounded-xl transition-colors"
+              className="app-btn-primary"
             >
               {item ? 'Update' : 'Create'}
             </button>
@@ -668,29 +659,29 @@ function DeleteConfirmModal({
 }) {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
-      <div className="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-6 max-w-md shadow-2xl">
-        <h2 className="text-2xl font-bold mb-4 text-white">
+      <div className="app-surface w-full max-w-md p-6 shadow-2xl">
+        <h2 className="mb-4 text-2xl font-bold text-text-primary">
           Confirm Delete
         </h2>
-        <p className="mb-4 text-white/80">
+        <p className="mb-4 text-sm leading-6 text-text-secondary">
           Are you sure you want to delete this item?
           <br />
-          <strong className="text-white">Manufacturer:</strong> {item.assetmanufacturer}
+          <strong className="text-text-primary">Manufacturer:</strong> {item.assetmanufacturer}
           <br />
-          <strong className="text-white">Model:</strong> {item.assetmodel}
+          <strong className="text-text-primary">Model:</strong> {item.assetmodel}
           <br />
-          <strong className="text-white">Serial Number:</strong> {item.assetserialnumber}
+          <strong className="text-text-primary">Serial Number:</strong> {item.assetserialnumber}
         </p>
         <div className="flex gap-4 justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 text-white rounded-xl transition-colors"
+            className="app-btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
-            className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors"
+            className="app-btn-danger"
           >
             Delete
           </button>

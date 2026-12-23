@@ -105,13 +105,12 @@ function withIconPalette(
   });
 }
 
-export const SIDEBAR_WIDTH = 220;
+export const SIDEBAR_WIDTH = 248;
 
 export const mainNavItems: MainNavItem[] = [
   { name: 'Dashboard', href: '/dashboard', section: 'dashboard', icon: HomeIcon },
   { name: 'Reports', href: '/reports/active-calibrations', section: 'reports', icon: DocumentChartBarIcon },
   { name: 'QR Print', href: '/qr-code-print', section: 'qrPrint', icon: QrCodeIcon },
-  { name: 'MME', href: '/assets?isMme=true', section: 'mme', icon: BeakerIcon },
   { name: 'Assets', href: '/assets', section: 'assets', icon: BuildingOfficeIcon },
   { name: 'Tools', href: '/tools', section: 'tools', icon: WrenchScrewdriverIcon },
   { name: 'Materials', href: '/projectissued-materials', section: 'materials', icon: CubeIcon },
@@ -123,8 +122,12 @@ export const mainNavItems: MainNavItem[] = [
 ];
 
 export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
-  dashboard: [],
-  qrPrint: [],
+  dashboard: withIconPalette([
+    { name: 'Dashboard Overview', href: '/dashboard', icon: HomeIcon },
+  ]),
+  qrPrint: withIconPalette([
+    { name: 'QR Print Studio', href: '/qr-code-print', icon: QrCodeIcon },
+  ]),
   reports: withIconPalette([
     { name: 'Active Calibrations', href: '/reports/active-calibrations', icon: ChartBarIcon },
     { name: 'Expired Calibrations', href: '/reports/expired-calibrations', icon: ExclamationTriangleIcon },
@@ -199,10 +202,10 @@ export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
     { name: 'Employee Management', href: '/employee-management', icon: UserGroupIcon },
     { name: 'Rental Employees', href: '/employee-management?workforce=rental', icon: UserGroupIcon },
     { name: 'Non-User Master', href: '/non-user-management', icon: UserIcon },
-    { name: 'Assets in User Custody', href: '#', icon: BuildingOfficeIcon },
-    { name: 'MME in User Custody', href: '#', icon: BeakerIcon },
-    { name: 'Tools in User Custody', href: '#', icon: WrenchScrewdriverIcon },
-    { name: 'PPE Issued to User', href: '#', icon: ShieldCheckIcon },
+    { name: 'Assets in User Custody', href: '/under-construction?feature=assets-in-user-custody', icon: BuildingOfficeIcon },
+    { name: 'MME in User Custody', href: '/under-construction?feature=mme-in-user-custody', icon: BeakerIcon },
+    { name: 'Tools in User Custody', href: '/under-construction?feature=tools-in-user-custody', icon: WrenchScrewdriverIcon },
+    { name: 'PPE Issued to User', href: '/under-construction?feature=ppe-issued-to-user', icon: ShieldCheckIcon },
   ]),
   ppe: withIconPalette([
     { name: 'PPE Dashboard', href: '/ppe-dashboard', icon: ShieldCheckIcon },
@@ -247,13 +250,17 @@ export function getSectionFromPathname(pathname: string | null): NavigationSecti
   if (!pathname) return null;
 
   if (pathname === '/dashboard') return 'dashboard';
+  if (pathname === '/under-construction') return 'employee';
   if (pathname.startsWith('/reports')) return 'reports';
   if (pathname === '/qr-code-print') return 'qrPrint';
   if (pathname.startsWith('/mme') || pathname.startsWith('/mme-')) return 'mme';
   if (
     pathname.startsWith('/fixedasset') ||
+    pathname.startsWith('/fixedassets') ||
     pathname.startsWith('/assets') ||
-    pathname.startsWith('/assets-search')
+    pathname.startsWith('/asset') ||
+    pathname.startsWith('/assets-search') ||
+    pathname.startsWith('/loglocation')
   ) {
     return 'assets';
   }

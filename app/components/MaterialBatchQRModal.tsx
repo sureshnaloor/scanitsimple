@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Printer } from 'lucide-react';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface MaterialBatchQRModalProps {
   batchId: string;
@@ -167,7 +168,7 @@ export default function MaterialBatchQRModal({ batchId, onClose }: MaterialBatch
 
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Loading batch details...</span>
+            <EpcoraSpinner size="lg" label="Loading batch details…" />
           </div>
         ) : (
           <div className="space-y-6">

@@ -578,7 +578,7 @@ const ProjectEquipmentList = () => {
             <div className={`${backgroundStyles.loadingBg} rounded-3xl p-12`}>
               <div className="flex justify-center items-center">
                 <div className={`animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${backgroundStyles.spinnerColor}`}></div>
-                <p className={`${backgroundStyles.textColor} ml-4`}>Loading equipment...</p>
+                <p className="sr-only">Loading equipment…</p>
               </div>
             </div>
           </div>

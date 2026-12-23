@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { RefreshCw } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { FadeUp } from '@/app/components/marketing/fade-up';
-import { AnimatedMeshBackground } from '@/app/components/effects/animated-mesh-background';
-import { Button } from '@/components/ui/button';
+import { Activity, ArrowRight, RefreshCw } from 'lucide-react';
 
 interface DashboardHeroProps {
   onRefresh?: () => void;
@@ -26,69 +22,34 @@ export function DashboardHero({ onRefresh, loading }: DashboardHeroProps) {
 
   useEffect(() => {
     const update = () => {
-      setTime(
-        new Date().toLocaleTimeString(undefined, {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-      );
+      setTime(new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
       setGreeting(getGreeting());
     };
     update();
-    const interval = setInterval(update, 1000);
+    const interval = setInterval(update, 30000);
     return () => clearInterval(interval);
   }, []);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-primary-light">
-      <AnimatedMeshBackground intensity="subtle" />
-      <div className="grid-pattern absolute inset-0 opacity-30" />
-      <div className="relative z-10 px-6 py-10 md:px-10 md:py-12">
-        <FadeUp>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-            <motion.span
-              className="inline-block rounded-full border border-accent-teal px-4 py-1.5 text-caption uppercase tracking-[0.05em] text-accent-teal"
-              whileHover={{ scale: 1.05 }}
-            >
-              Asset Intelligence Dashboard
-            </motion.span>
-            <span className="font-mono text-sm text-text-muted">{time}</span>
+    <section className="app-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 opacity-60 lg:block" aria-hidden>
+        <div className="grid-pattern absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent)]" />
+      </div>
+      <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+        <div className="max-w-3xl">
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <span className="app-badge border-accent-teal/25 bg-accent-teal/10 text-accent-teal"><Activity className="h-3 w-3" /> Live operations</span>
+            <span className="font-mono text-xs text-text-muted">{time || '—'}</span>
           </div>
-        </FadeUp>
-        <FadeUp delay={0.1}>
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-h2 mb-2">
-                {greeting}. Every Asset. Total Control.
-              </h1>
-              <p className="max-w-2xl text-body-ds">
-                Monitor and manage all your assets in one place — live counts, custody coverage,
-                calibrations, and recent activity across MME and fixed assets.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="cta-secondary"
-                size="sm"
-                onClick={onRefresh}
-                disabled={loading}
-                className="gap-2"
-              >
-                <motion.div
-                  animate={loading ? { rotate: 360 } : { rotate: 0 }}
-                  transition={loading ? { repeat: Infinity, duration: 1, ease: 'linear' } : {}}
-                >
-                  <RefreshCw className="size-4" />
-                </motion.div>
-                Refresh Data
-              </Button>
-              <Button variant="cta" size="sm" asChild>
-                <Link href="/search">Scan QR</Link>
-              </Button>
-            </div>
-          </div>
-        </FadeUp>
+          <h2 className="font-display text-3xl font-bold tracking-[-0.035em] text-text-primary md:text-4xl">{greeting}. Here’s your asset picture.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-text-secondary md:text-base">Live counts, custody coverage, calibration risk, and recent activity across your operation—without the noise.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button type="button" onClick={onRefresh} disabled={loading} className="app-btn-secondary">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh data
+          </button>
+          <Link href="/search" className="app-btn-primary">Scan QR <ArrowRight className="h-4 w-4" /></Link>
+        </div>
       </div>
     </section>
   );

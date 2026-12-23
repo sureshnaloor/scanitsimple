@@ -608,7 +608,7 @@ export default function PPEIssueRecordsPage() {
                   {loading ? (
                     <div className="flex justify-center items-center py-12">
                       <div className={`animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 ${backgroundStyles.spinnerColor}`}></div>
-                      <p className={`${backgroundStyles.loadingText} ml-4`}>Loading...</p>
+                      <p className="sr-only">Loading PPE issue records…</p>
                     </div>
                   ) : (
                     <ResponsiveTable columns={columns} data={tableData} variant={theme === 'light' ? 'light' : 'glassmorphic'} />

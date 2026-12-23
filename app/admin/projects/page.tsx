@@ -1,9 +1,11 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { PencilIcon, TrashIcon, PlusIcon, XMarkIcon, CheckIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { useAppTheme } from '@/app/contexts/ThemeContext';
+import { PencilIcon, TrashIcon, PlusIcon, XMarkIcon, CheckIcon, MagnifyingGlassIcon, RectangleStackIcon, ArrowUpTrayIcon } from '@heroicons/react/24/outline';
+import { adminPageStyles } from '@/lib/adminPageStyles';
+import PageHeader from '@/app/components/PageHeader';
 import SearchableEmployeeSelect from '@/components/SearchableEmployeeSelect';
 import * as XLSX from 'xlsx';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Project {
   _id: string;
@@ -61,7 +63,6 @@ const emptyForm = () => ({
 });
 
 export default function ProjectsManagement() {
-  const { theme } = useAppTheme();
   const [projects, setProjects] = useState<Project[]>([]);
   const [departments, setDepartments] = useState<DepartmentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,45 +88,7 @@ export default function ProjectsManagement() {
   const [bulkErrorModalTitle, setBulkErrorModalTitle] = useState('');
   const [bulkErrorModalContent, setBulkErrorModalContent] = useState('');
 
-  const getThemeStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          bg: 'bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          card: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          input: 'bg-white/10 border border-white/20 text-white placeholder-white/50',
-          button: 'bg-teal-500 hover:bg-teal-600 text-white',
-          buttonSecondary: 'bg-white/10 hover:bg-white/20 text-white border border-white/20',
-          text: 'text-white',
-          textMuted: 'text-white/60',
-          tableRow: 'border-white/10 hover:bg-white/5',
-        };
-      case 'light':
-        return {
-          bg: 'bg-gradient-to-br from-gray-50 via-blue-50 to-gray-100',
-          card: 'bg-white border-2 border-blue-200 shadow-md',
-          input: 'bg-white border-2 border-blue-200 text-gray-900 placeholder-gray-500',
-          button: 'bg-blue-600 hover:bg-blue-700 text-white',
-          buttonSecondary: 'bg-gray-100 hover:bg-gray-200 text-gray-900 border-2 border-blue-200',
-          text: 'text-gray-900',
-          textMuted: 'text-gray-600',
-          tableRow: 'border-blue-200 hover:bg-blue-50',
-        };
-      default:
-        return {
-          bg: 'bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]',
-          card: 'bg-slate-800/50 border border-slate-700',
-          input: 'bg-slate-700 border border-slate-600 text-slate-100 placeholder-slate-400',
-          button: 'bg-teal-600 hover:bg-teal-700 text-white',
-          buttonSecondary: 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600',
-          text: 'text-slate-100',
-          textMuted: 'text-slate-400',
-          tableRow: 'border-slate-700 hover:bg-slate-700/50',
-        };
-    }
-  };
-
-  const styles = getThemeStyles();
+  const styles = adminPageStyles;
 
   const fetchDepartments = useCallback(async () => {
     try {
@@ -502,53 +465,51 @@ export default function ProjectsManagement() {
   };
 
   return (
-    <div className={`min-h-screen ${styles.bg} p-4 sm:p-6 lg:p-8`}>
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className={`text-2xl font-bold ${styles.text} mb-2`}>Projects Management</h1>
-            <p className={styles.textMuted}>Add, edit, and delete projects</p>
-          </div>
-          {!showForm && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setShowForm(true)}
-                className={`${styles.button} flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200`}
-              >
-                <PlusIcon className="h-5 w-5" />
-                New Project
-              </button>
+    <div className={styles.bg}>
+      <div className="app-page-container">
+        <PageHeader
+          eyebrow="Administration"
+          title="Projects"
+          description="Manage project identities, WBS codes, ownership, timelines, and operating status."
+          icon={RectangleStackIcon}
+          meta={<span className="app-badge">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span>}
+          actions={!showForm ? (
+            <>
               <button
                 type="button"
                 onClick={() => {
                   resetBulkState();
                   setShowBulkModal(true);
                 }}
-                className={`${styles.buttonSecondary} flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all duration-200`}
+                className="app-btn-secondary"
               >
-                Bulk insert
+                <ArrowUpTrayIcon className="h-4 w-4" />
+                Bulk Insert
               </button>
-            </div>
-          )}
-        </div>
+              <button type="button" onClick={() => setShowForm(true)} className="app-btn-primary">
+                <PlusIcon className="h-4 w-4" />
+                New Project
+              </button>
+            </>
+          ) : undefined}
+        />
 
         {error && (
-          <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 text-red-200 rounded-lg flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-600/25 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300" role="alert">
             <span>{error}</span>
-            <button type="button" onClick={() => setError(null)} className="text-red-200 hover:text-red-100">
+            <button type="button" onClick={() => setError(null)} className="rounded-md p-1 text-red-700 hover:bg-red-500/10 dark:text-red-300" aria-label="Dismiss error">
               <XMarkIcon className="h-5 w-5" />
             </button>
           </div>
         )}
 
         {success && (
-          <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 text-green-200 rounded-lg flex items-center justify-between">
+          <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-emerald-600/25 bg-emerald-600/10 p-4 text-sm text-emerald-700 dark:text-emerald-300" role="status">
             <span className="flex items-center gap-2">
               <CheckIcon className="h-5 w-5" />
               {success}
             </span>
-            <button type="button" onClick={() => setSuccess(null)} className="text-green-200 hover:text-green-100">
+            <button type="button" onClick={() => setSuccess(null)} className="rounded-md p-1 text-emerald-700 hover:bg-emerald-500/10 dark:text-emerald-300" aria-label="Dismiss success message">
               <XMarkIcon className="h-5 w-5" />
             </button>
           </div>
@@ -731,7 +692,7 @@ export default function ProjectsManagement() {
         <div className={`${styles.card} rounded-lg overflow-hidden`}>
           {loading ? (
             <div className={`p-8 text-center ${styles.textMuted}`}>
-              <p>Loading projects...</p>
+              <EpcoraSpinner size="lg" label="Loading projects…" />
             </div>
           ) : projects.length === 0 ? (
             <div className={`p-8 text-center ${styles.textMuted}`}>
@@ -781,15 +742,13 @@ export default function ProjectsManagement() {
                       <td className={`px-4 py-3 ${styles.textMuted}`}>{formatDisplayDate(project.endDate)}</td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
-                            project.status === 'active'
-                              ? 'bg-green-500/20 text-green-200'
-                              : project.status === 'completed'
-                                ? 'bg-blue-500/20 text-blue-200'
-                                : project.status === 'inactive'
-                                  ? 'bg-gray-500/20 text-gray-200'
-                                  : 'bg-yellow-500/20 text-yellow-200'
-                          }`}
+                          className={project.status === 'active'
+                            ? 'app-badge border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300'
+                            : project.status === 'completed'
+                              ? 'app-badge border-sky-600/25 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                              : project.status === 'inactive'
+                                ? 'app-badge'
+                                : 'app-badge border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-300'}
                         >
                           {project.status}
                         </span>
@@ -810,7 +769,7 @@ export default function ProjectsManagement() {
                           <button
                             type="button"
                             onClick={() => handleDelete(project._id, project.projectname)}
-                            className="bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-200 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                            className="app-btn-danger !min-h-9 !p-2"
                             title="Delete"
                           >
                             <TrashIcon className="h-5 w-5" />

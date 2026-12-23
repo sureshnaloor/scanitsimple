@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import type { DashboardOverviewResponse } from '@/types/dashboard';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface DashboardRecentActivityProps {
   overview: DashboardOverviewResponse | null;
@@ -69,7 +70,7 @@ export function DashboardRecentActivity({ overview, loading }: DashboardRecentAc
 
         <div className="space-y-3">
           {loading ? (
-            <p className="text-sm text-text-muted">Loading activity…</p>
+            <div className="flex justify-center py-4"><EpcoraSpinner label="Loading recent activity…" /></div>
           ) : items.length === 0 ? (
             <p className="text-sm text-text-muted">No recent activity found.</p>
           ) : (

@@ -5,6 +5,7 @@ import MasterDataPageShell from '@/app/components/MasterDataPageShell';
 import { useThemeSurfaces } from '@/lib/themePageStyles';
 import { fap } from '@/lib/fixedAssetPageDesign';
 import { useAccess } from '@/lib/use-access';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Manufacturer {
   _id: string;
@@ -119,7 +120,7 @@ export default function FixedAssetManufacturerPage() {
         <div className={`${s.card} p-4`}>
           <h2 className={s.sectionTitle}>View / Edit Manufacturers</h2>
           {loading ? (
-            <p className={`text-sm ${fap.textSecondary}`}>Loading manufacturers...</p>
+            <div className="py-2"><EpcoraSpinner label="Loading manufacturers…" /></div>
           ) : manufacturers.length === 0 ? (
             <p className={`text-sm ${fap.textSecondary}`}>No manufacturers found.</p>
           ) : (

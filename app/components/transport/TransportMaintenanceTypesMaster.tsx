@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import MasterDataPageShell from '@/app/components/MasterDataPageShell';
 import { useThemeSurfaces } from '@/lib/themePageStyles';
 import { fap } from '@/lib/fixedAssetPageDesign';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Row {
   _id: string;
@@ -150,7 +151,7 @@ export default function TransportMaintenanceTypesMaster({
       <div className={`${s.card} p-4`}>
         <h2 className={s.sectionTitle}>Types</h2>
         {loading ? (
-          <p className={s.textMuted}>Loading…</p>
+          <div className="py-2"><EpcoraSpinner label="Loading maintenance types…" /></div>
         ) : (
           <ul className="space-y-2">
             {rows.map((r) => (

@@ -1,6 +1,10 @@
 'use client';
+
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { Check, Mail, ShieldCheck, UserCheck, X } from 'lucide-react';
+import PageHeader from '@/app/components/PageHeader';
+import Loading from '@/app/components/Loading';
 
 type AuthUser = {
   _id: string;
@@ -63,52 +67,90 @@ export default function AdminUsersPage() {
 
   if (loading || status === 'loading') {
     return (
-      <div className="flex items-center justify-center min-h-[40vh]">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="app-page flex min-h-[40vh] items-center justify-center">
+        <Loading message="Loading users…" />
       </div>
     );
   }
 
+  const pendingCount = users.filter((user) => !user.isApproved).length;
+
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold mb-2 text-gray-900 dark:text-white">User Approvals</h1>
-      <p className="mb-6 text-sm text-gray-600 dark:text-gray-300">
-        Anyone can register. Approve an account before that person can sign in and use the application.
-      </p>
-      {error && (
-        <div className="mb-4 rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      )}
-      {users.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-300">No registered users yet.</p>
-      ) : (
-        <div className="grid gap-4">
-          {users.map((user) => (
-            <div
-              key={user._id}
-              className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
-            >
-              <div>
-                <p className="font-medium text-gray-900 dark:text-white">{user.email}</p>
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Status: {user.isApproved ? 'Approved' : 'Pending'}
-                </p>
-              </div>
-              <button
-                onClick={() => handleApproval(user._id, !user.isApproved)}
-                className={`px-4 py-2 rounded text-white ${
-                  user.isApproved
-                    ? 'bg-red-500 hover:bg-red-600'
-                    : 'bg-green-600 hover:bg-green-700'
-                }`}
-              >
-                {user.isApproved ? 'Revoke' : 'Approve'}
-              </button>
+    <div className="app-page">
+      <div className="app-page-container max-w-6xl">
+        <PageHeader
+          eyebrow="Administration"
+          title="User Approvals"
+          description="Review registered accounts and control who can sign in to the workspace."
+          icon={ShieldCheck}
+          meta={(
+            <>
+              <span className="app-badge">{users.length} registered</span>
+              <span className={`app-badge ${pendingCount ? 'border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-300' : ''}`}>
+                {pendingCount} pending
+              </span>
+            </>
+          )}
+        />
+
+        {error && (
+          <div className="mb-5 rounded-xl border border-red-600/25 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300" role="alert">
+            {error}
+          </div>
+        )}
+
+        <section className="app-surface overflow-hidden" aria-label="Registered users">
+          <div className="flex flex-col gap-1 border-b border-primary-light px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Workspace access</h2>
+              <p className="mt-1 text-xs text-text-muted">Approval changes apply to the user’s next sign-in.</p>
             </div>
-          ))}
-        </div>
-      )}
+            <UserCheck className="hidden h-5 w-5 text-text-muted sm:block" aria-hidden />
+          </div>
+
+          {users.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <Mail className="mx-auto mb-3 h-6 w-6 text-text-muted" aria-hidden />
+              <p className="text-sm font-medium text-text-primary">No registered users yet</p>
+              <p className="mt-1 text-sm text-text-muted">New registrations will appear here for review.</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-primary-light">
+              {users.map((user) => (
+                <li key={user._id} className="flex flex-col gap-4 p-5 transition-colors hover:bg-primary-slate sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-slate text-sm font-semibold uppercase text-accent-teal" aria-hidden>
+                      {user.email.charAt(0)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="break-all text-sm font-semibold text-text-primary">{user.email}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className={`app-badge ${user.isApproved ? 'border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300' : 'border-amber-600/25 bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>
+                          {user.isApproved ? 'Approved' : 'Pending review'}
+                        </span>
+                        {user.createdAt && (
+                          <span className="text-xs text-text-muted">
+                            Registered {new Date(user.createdAt).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleApproval(user._id, !user.isApproved)}
+                    className={`${user.isApproved ? 'app-btn-danger' : 'app-btn-primary'} w-full shrink-0 sm:w-auto`}
+                    aria-label={`${user.isApproved ? 'Revoke access for' : 'Approve'} ${user.email}`}
+                  >
+                    {user.isApproved ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                    {user.isApproved ? 'Revoke access' : 'Approve user'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

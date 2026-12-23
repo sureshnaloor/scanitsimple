@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import ResponsiveTable from '@/components/ui/responsive-table';
 import { useToast } from '@/components/ui/toaster';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 type IssueRow = {
   type: 'Individual' | 'Bulk';
@@ -104,7 +105,7 @@ export default function PPEIssuesDateRangePage() {
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
             </div>
             <Button onClick={fetchAll} disabled={loading}>
-              {loading ? 'Loading...' : 'Fetch'}
+              {loading ? <EpcoraSpinner size="sm" label="Loading PPE issues…" /> : 'Fetch'}
             </Button>
           </div>
         </CardContent>
@@ -112,7 +113,7 @@ export default function PPEIssuesDateRangePage() {
 
       <div className="mt-6">
         {loading ? (
-          <div className="text-center py-8">Loading...</div>
+          <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading PPE issues…" /></div>
         ) : (
           <ResponsiveTable columns={columns as any} data={rows as any} />
         )}

@@ -32,6 +32,7 @@ import {
   MapPinIcon,
   UserIcon,
 } from '@heroicons/react/24/outline';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface CustodyItem {
   _id: string;
@@ -1819,7 +1820,7 @@ function ComprehensiveAssetExportContent() {
 
 export default function ComprehensiveAssetExportPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-900 flex items-center justify-center text-white">Loading Asset Reports...</div>}>
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-primary-dark"><EpcoraSpinner size="lg" label="Loading asset reports…" /></div>}>
       <ComprehensiveAssetExportContent />
     </Suspense>
   );

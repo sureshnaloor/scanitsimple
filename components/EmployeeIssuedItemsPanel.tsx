@@ -8,6 +8,7 @@ import {
   type EmployeeIssuedItem,
   type IssuedItemKind,
 } from '@/types/employee';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface PanelStyles {
   cardTitle: string;
@@ -149,7 +150,7 @@ export function EmployeeIssuedItemsPanel({
       )}
 
       {loading ? (
-        <p className={styles.searchInfo}>Loading issued items...</p>
+        <EpcoraSpinner label="Loading issued items…" />
       ) : items.length === 0 ? (
         <p className={styles.searchInfo}>No cards, SIMs, or kits issued to this employee yet.</p>
       ) : (

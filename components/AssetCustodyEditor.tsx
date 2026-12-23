@@ -8,6 +8,7 @@ import AssetRecordHistory, { CustodyRecordDisplay } from '@/components/AssetReco
 import { recordDate, useAssetRecords } from '@/lib/use-asset-records';
 import { validateCustodyRecord } from '@/lib/asset-record-validation';
 import { resolveEmployeeLocation, type EmployeeLocationOption } from '@/lib/employee-locations';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 type ProjectOption = { _id: string; wbs: string; projectname: string; locationCity?: string };
 
@@ -147,7 +148,7 @@ export default function AssetCustodyEditor({
     <div className="space-y-4">
       {loadError && <p role="alert" className={fap.errorBox}>{loadError}</p>}
       {lookupError && <p role="alert" className={fap.errorBox}>{lookupError}</p>}
-      {loading ? <p className={fap.textMuted}>Loading custody…</p> : !canEdit ? (
+      {loading ? <EpcoraSpinner label="Loading custody…" /> : !canEdit ? (
         current ? <CustodyRecordDisplay value={current} /> : <p className={fap.textMuted}>No current custody.</p>
       ) : <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="space-y-4">
       <p className={`text-xs ${fap.textMuted}`}>Fields marked * are required. Entering Custody to closes the record permanently and moves it to history.</p>

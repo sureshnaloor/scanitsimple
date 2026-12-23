@@ -49,7 +49,7 @@ export default function SidebarNavContent({
               <li key={link.name}>
                 <div
                   className={cn(
-                    'px-3 pt-4 pb-1 text-[9px] font-bold uppercase tracking-[0.2em]',
+                    'px-3 pb-1 pt-5 text-[10px] font-bold uppercase tracking-[0.16em]',
                     styles.groupLabel
                   )}
                 >
@@ -68,7 +68,7 @@ export default function SidebarNavContent({
                 href={link.href}
                 onClick={onLinkClick}
                 className={cn(
-                  'group flex items-center gap-2.5 rounded-md px-2 py-2.5 text-[11px] font-semibold uppercase tracking-wide transition-all duration-200 border border-transparent',
+                  'group flex min-h-11 items-center gap-3 rounded-[10px] px-3 py-2.5 text-[13px] font-medium leading-snug transition-colors duration-150 border border-transparent',
                   styles.linkText,
                   !isActive && styles.linkHover,
                   isActive && styles.linkActive
@@ -77,17 +77,14 @@ export default function SidebarNavContent({
                 {Icon && (
                   <span
                     className={cn(
-                      'flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-transform duration-200 group-hover:scale-110',
-                      isActive ? 'bg-accent-teal/20' : link.iconBg
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-slate transition-colors duration-150 group-hover:bg-accent-teal/10',
+                      isActive && 'bg-accent-teal/10'
                     )}
                   >
                     <Icon
                       className={cn(
-                        'h-3.5 w-3.5',
-                        isActive
-                          ? 'text-accent-teal drop-shadow-[0_0_8px_rgba(45,212,191,0.9)]'
-                          : link.iconColor,
-                        !isActive && link.iconGlow
+                        'h-4 w-4',
+                        isActive ? 'text-accent-teal' : 'text-text-muted group-hover:text-accent-teal'
                       )}
                     />
                   </span>

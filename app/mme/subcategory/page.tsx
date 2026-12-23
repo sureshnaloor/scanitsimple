@@ -5,6 +5,7 @@ import MasterDataPageShell from '@/app/components/MasterDataPageShell';
 import { useThemeSurfaces } from '@/lib/themePageStyles';
 import { fap } from '@/lib/fixedAssetPageDesign';
 import { useAccess } from '@/lib/use-access';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Category {
   _id: string;
@@ -182,7 +183,7 @@ export default function FixedAssetSubcategoryPage() {
           </div>
 
           {loading ? (
-            <p className={`text-sm ${fap.textSecondary}`}>Loading subcategories...</p>
+            <div className="py-2"><EpcoraSpinner label="Loading subcategories…" /></div>
           ) : subcategories.length === 0 ? (
             <p className={`text-sm ${fap.textSecondary}`}>No subcategories found.</p>
           ) : (

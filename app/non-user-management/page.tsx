@@ -11,6 +11,7 @@ import { useAccess } from '@/lib/use-access';
 import * as XLSX from 'xlsx';
 import ThemedPageShell from '@/app/components/ThemedPageShell';
 import { AdminGate } from '@/components/access/AdminGate';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 const CATEGORIES: NonUserCategory[] = [
   'Visitor',
@@ -336,7 +337,7 @@ function NonUserManagementContent() {
 
             {/* Table */}
             {loading ? (
-              <div className="py-12 text-center text-slate-400 text-sm">Loading Non-User master records...</div>
+              <div className="flex justify-center py-12"><EpcoraSpinner size="lg" label="Loading non-user master records…" /></div>
             ) : filteredNonUsers.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-sm">
                 No non-user records found. Click &quot;Add New Non-User&quot; to create one.

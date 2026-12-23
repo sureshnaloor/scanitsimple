@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import ResponsiveTable from '@/components/ui/responsive-table';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 export default function PPEDueForReissuePage() {
   const [dueRecords, setDueRecords] = useState<PPEDueForReissue[]>([]);
@@ -104,7 +105,7 @@ export default function PPEDueForReissuePage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="text-center py-8">Loading...</div>
+            <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading PPE due for reissue…" /></div>
           ) : (
             <>
               <div className="mb-4">

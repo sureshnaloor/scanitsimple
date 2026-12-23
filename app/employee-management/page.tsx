@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Pencil, UserX } from 'lucide-react';
+import { Suspense, useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Pencil, UserX, Users, Plus, Upload } from 'lucide-react';
 import { Employee } from '@/types/ppe';
 import { EmployeeFormValues } from '@/types/employee';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,8 @@ import { OrgHierarchyPanel } from '@/components/OrgHierarchyPanel';
 import type { OrgMasterNode } from '@/types/org-master';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import PageHeader from '@/app/components/PageHeader';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 import {
   employeeToFormValues,
   emptyEmployeeFormValues,
@@ -67,36 +70,46 @@ interface MasterLookupItem extends OrgMasterNode {}
 const NAME_SEARCH_MIN_LENGTH = 3;
 const NAME_SEARCH_DEBOUNCE_MS = 700;
 const EMPNO_SEARCH_DEBOUNCE_MS = 400;
+const EMPLOYEE_PAGE_SIZE = 100;
 
-export default function EmployeeManagementPage() {
+function EmployeeManagementContent() {
+  const urlSearchParams = useSearchParams();
+  const workforceQuery = urlSearchParams?.get('workforce') || '';
   const { theme } = useAppTheme();
   const { isAdmin } = useAccess();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const hasLoadedEmployeesRef = useRef(false);
-  const particlesRef = useRef<Array<{
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    radius: number;
-  }>>([]);
-  const animationFrameRef = useRef<number>();
+  const employeesRequestIdRef = useRef(0);
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: EMPLOYEE_PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearchTerm, setAppliedSearchTerm] = useState('');
   const [empNumberSearch, setEmpNumberSearch] = useState('');
   const [appliedEmpNumberSearch, setAppliedEmpNumberSearch] = useState('');
-  const [workforceFilter, setWorkforceFilter] = useState('');
+  const [workforceFilter, setWorkforceFilter] = useState(
+    workforceQuery === 'own' || workforceQuery === 'rental' ? workforceQuery : ''
+  );
 
   useEffect(() => {
-    const workforce = new URLSearchParams(window.location.search).get('workforce') || '';
-    if (workforce === 'own' || workforce === 'rental') {
-      setWorkforceFilter(workforce);
-    }
-  }, []);
+    const nextWorkforce = workforceQuery === 'own' || workforceQuery === 'rental' ? workforceQuery : '';
+    hasLoadedEmployeesRef.current = false;
+    setEmployees([]);
+    setPagination({ page: 1, limit: EMPLOYEE_PAGE_SIZE, total: 0, totalPages: 0 });
+    setSearchTerm('');
+    setEmpNumberSearch('');
+    setAppliedSearchTerm('');
+    setAppliedEmpNumberSearch('');
+    setLoading(true);
+    setWorkforceFilter(nextWorkforce);
+  }, [workforceQuery]);
   const [activeTab, setActiveTab] = useState('list');
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
@@ -171,16 +184,23 @@ export default function EmployeeManagementPage() {
     return () => window.clearTimeout(timer);
   }, [searchTerm, empNumberSearch]);
 
-  const fetchEmployees = async (signal?: AbortSignal) => {
+  const fetchEmployees = async (signal?: AbortSignal, page = 1, append = false) => {
+    const requestId = ++employeesRequestIdRef.current;
     try {
-      if (!hasLoadedEmployeesRef.current) {
-        setLoading(true);
+      if (append) {
+        setLoadingMore(true);
       } else {
-        setSearching(true);
+        setLoadingMore(false);
+        if (!hasLoadedEmployeesRef.current) {
+          setLoading(true);
+        } else {
+          setSearching(true);
+        }
       }
 
       const params = new URLSearchParams();
-      params.append('limit', '10000');
+      params.append('limit', String(EMPLOYEE_PAGE_SIZE));
+      params.append('page', String(page));
       if (workforceFilter) {
         params.append('workforce', workforceFilter);
       }
@@ -196,8 +216,17 @@ export default function EmployeeManagementPage() {
       const response = await fetch(`/api/employees?${params.toString()}`, { signal });
       const result = await response.json();
 
+      if (requestId !== employeesRequestIdRef.current || signal?.aborted) return;
+
       if (result.success) {
-        setEmployees(result.data.records);
+        const nextRecords = result.data.records as Employee[];
+        setEmployees((previous) => append ? [...previous, ...nextRecords] : nextRecords);
+        setPagination(result.data.pagination ?? {
+          page,
+          limit: EMPLOYEE_PAGE_SIZE,
+          total: nextRecords.length,
+          totalPages: 1,
+        });
         hasLoadedEmployeesRef.current = true;
       } else {
         console.error('Failed to fetch employees:', result.error);
@@ -208,9 +237,13 @@ export default function EmployeeManagementPage() {
       }
       console.error('Error fetching employees:', error);
     } finally {
-      if (!signal?.aborted) {
-        setLoading(false);
-        setSearching(false);
+      if (requestId === employeesRequestIdRef.current && !signal?.aborted) {
+        if (append) {
+          setLoadingMore(false);
+        } else {
+          setLoading(false);
+          setSearching(false);
+        }
       }
     }
   };
@@ -267,170 +300,27 @@ export default function EmployeeManagementPage() {
     fetchMasterData();
   }, []);
 
-  // Theme-based styling function
-  const getBackgroundStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          headerBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          headerTitle: 'bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-white/80',
-          tabsBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          tabsTrigger: 'data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70',
-          cardBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          cardTitle: 'text-white',
-          inputBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          inputDisabled: 'disabled:opacity-50',
-          buttonPrimary: 'bg-teal-500 hover:bg-teal-600 text-white',
-          buttonSecondary: 'bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20',
-          buttonDestructive: 'bg-red-500 hover:bg-red-600 text-white',
-          selectBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white',
-          selectOption: 'bg-[#1a2332]',
-          spinnerColor: 'border-teal-400',
-          loadingText: 'text-white',
-          labelText: 'text-white',
-          searchInfo: 'text-white/80'
-        };
-      case 'light':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-gray-50 via-blue-50 to-gray-100',
-          headerBg: 'bg-white border-2 border-blue-200 shadow-lg',
-          headerTitle: 'bg-gradient-to-r from-blue-600 to-teal-600 bg-clip-text text-transparent',
-          headerSubtitle: 'text-gray-700',
-          tabsBg: 'bg-white border-2 border-blue-200 shadow-md',
-          tabsTrigger: 'data-[state=active]:bg-blue-100 data-[state=active]:text-blue-700 text-gray-600',
-          cardBg: 'bg-white border-2 border-blue-200 shadow-md',
-          cardTitle: 'text-gray-900',
-          inputBg: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          inputDisabled: 'disabled:opacity-50',
-          buttonPrimary: 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-500',
-          buttonSecondary: 'bg-gray-100 border-2 border-gray-300 text-gray-700 hover:bg-gray-200',
-          buttonDestructive: 'bg-red-600 hover:bg-red-700 text-white border-2 border-red-500',
-          selectBg: 'bg-white border-2 border-blue-300 text-gray-900',
-          selectOption: 'bg-white text-gray-900',
-          spinnerColor: 'border-blue-500',
-          loadingText: 'text-gray-700',
-          labelText: 'text-gray-900',
-          searchInfo: 'text-gray-600'
-        };
-      default: // dark theme
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]',
-          headerBg: 'bg-slate-800/90 border border-slate-700 shadow-xl',
-          headerTitle: 'bg-gradient-to-r from-slate-100 to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-slate-300',
-          tabsBg: 'bg-slate-800/90 border border-slate-700 shadow-xl',
-          tabsTrigger: 'data-[state=active]:bg-slate-700 data-[state=active]:text-slate-100 text-slate-400',
-          cardBg: 'bg-slate-800/90 border border-slate-700 shadow-xl',
-          cardTitle: 'text-slate-100',
-          inputBg: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400 focus:border-teal-400',
-          inputDisabled: 'disabled:opacity-50',
-          buttonPrimary: 'bg-teal-600 hover:bg-teal-700 text-white border border-teal-500',
-          buttonSecondary: 'bg-slate-700/50 border border-slate-600 text-slate-200 hover:bg-slate-600',
-          buttonDestructive: 'bg-red-600 hover:bg-red-700 text-white border border-red-500',
-          selectBg: 'bg-slate-800/90 border border-slate-600 text-slate-100',
-          selectOption: 'bg-slate-800',
-          spinnerColor: 'border-teal-400',
-          loadingText: 'text-slate-300',
-          labelText: 'text-slate-200',
-          searchInfo: 'text-slate-400'
-        };
-    }
+  const backgroundStyles = {
+    container: 'app-page',
+    headerBg: 'app-surface',
+    headerTitle: 'app-page-title',
+    headerSubtitle: 'app-page-subtitle',
+    tabsBg: 'app-surface flex h-auto flex-wrap gap-1 p-1.5',
+    tabsTrigger: 'min-h-10 rounded-lg px-3.5 py-2 text-xs font-medium text-text-secondary data-[state=active]:bg-primary-slate data-[state=active]:text-text-primary data-[state=active]:shadow-sm',
+    cardBg: 'app-surface',
+    cardTitle: 'text-text-primary',
+    inputBg: 'app-control',
+    inputDisabled: 'disabled:cursor-not-allowed disabled:opacity-60',
+    buttonPrimary: 'app-btn-primary',
+    buttonSecondary: 'app-btn-secondary',
+    buttonDestructive: 'app-btn-danger !min-h-9 !p-2',
+    selectBg: 'app-control',
+    selectOption: 'bg-primary-navy text-text-primary',
+    spinnerColor: 'border-accent-teal',
+    loadingText: 'text-text-secondary',
+    labelText: 'text-text-primary',
+    searchInfo: 'text-text-secondary'
   };
-
-  const backgroundStyles = getBackgroundStyles();
-
-  // Animated particle background
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    resizeCanvas();
-
-    particlesRef.current = [];
-    for (let i = 0; i < 50; i++) {
-      particlesRef.current.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        radius: Math.random() * 3 + 1
-      });
-    }
-
-    const animate = () => {
-      if (!ctx || !canvas) return;
-      
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      particlesRef.current.forEach((particle, i) => {
-        particle.x += particle.vx;
-        particle.y += particle.vy;
-
-        if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
-        if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
-
-        // Draw particle - theme-based colors
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-        if (theme === 'light') {
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.4)'; // blue for light theme
-        } else if (theme === 'glassmorphic') {
-          ctx.fillStyle = 'rgba(45, 212, 191, 0.6)'; // teal for glassmorphic
-        } else {
-          ctx.fillStyle = 'rgba(45, 212, 191, 0.6)'; // teal for dark theme
-        }
-        ctx.fill();
-
-        particlesRef.current.forEach((otherParticle, j) => {
-          if (i !== j) {
-            const dx = particle.x - otherParticle.x;
-            const dy = particle.y - otherParticle.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < 100) {
-              ctx.beginPath();
-              ctx.moveTo(particle.x, particle.y);
-              ctx.lineTo(otherParticle.x, otherParticle.y);
-              if (theme === 'light') {
-                ctx.strokeStyle = `rgba(59, 130, 246, ${0.25 * (1 - distance / 100)})`;
-              } else {
-                ctx.strokeStyle = `rgba(45, 212, 191, ${0.3 * (1 - distance / 100)})`;
-              }
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
-        });
-      });
-
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    const handleResize = () => {
-      resizeCanvas();
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [theme]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -875,31 +765,35 @@ export default function EmployeeManagementPage() {
 
   // Table columns
   const columns = [
-    { key: 'empno', label: 'Employee Number' },
-    { key: 'workforceType', label: 'Type' },
-    { key: 'empname', label: 'Employee Name' },
-    { key: 'identityNumber', label: 'National ID' },
-    { key: 'nationality', label: 'Nationality' },
-    { key: 'department', label: 'Department' },
-    { key: 'designation', label: 'Designation' },
-    { key: 'email', label: 'Email' },
-    { key: 'phone', label: 'Phone' },
-    { key: 'active', label: 'Status' },
-    { key: 'actions', label: 'Actions' }
+    { key: 'empno', label: 'Employee Number', className: 'w-[108px]' },
+    { key: 'workforceType', label: 'Type', className: 'w-[68px]' },
+    { key: 'empname', label: 'Employee Name', className: 'w-[168px]' },
+    { key: 'identityNumber', label: 'National ID', className: 'w-[112px]' },
+    { key: 'nationality', label: 'Nationality', className: 'w-[104px]' },
+    { key: 'department', label: 'Department', className: 'w-[128px]' },
+    { key: 'designation', label: 'Designation', className: 'w-[132px]' },
+    { key: 'email', label: 'Email', className: 'w-[190px]' },
+    { key: 'phone', label: 'Phone', className: 'w-[124px]' },
+    { key: 'active', label: 'Status', className: 'w-[76px]' },
+    { key: 'actions', label: 'Actions', className: 'w-[330px]' }
   ];
 
   const tableData = employees.map(emp => ({
     ...emp,
     identityNumber: maskIdentityNumber(primaryIdentityNumber(emp)),
-    workforceType: emp.workforceType === 'rental' || /^R/i.test(emp.empno) ? 'Rental' : 'Own',
-    nationality: emp.nationality || '',
-    active: emp.active === 'N' ? 'Inactive' : 'Active',
+    workforceType: <span className="app-badge">{emp.workforceType === 'rental' || /^R/i.test(emp.empno) ? 'Rental' : 'Own'}</span>,
+    nationality: emp.nationality || '—',
+    department: emp.department || '—',
+    designation: emp.designation || '—',
+    email: <span className="block truncate" title={emp.email || undefined}>{emp.email || '—'}</span>,
+    phone: <span className="whitespace-nowrap">{emp.phone || '—'}</span>,
+    active: <span className={`app-badge ${emp.active === 'N' ? 'border-red-600/25 bg-red-500/10 text-red-700 dark:text-red-300' : 'border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-300'}`}>{emp.active === 'N' ? 'Inactive' : 'Active'}</span>,
     actions: (
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-[314px] flex-nowrap items-center gap-2">
         {isAdmin && (
           <button
             onClick={() => handleEdit(emp)}
-            className={`p-1 ${backgroundStyles.buttonPrimary} rounded-lg transition-all duration-300`}
+            className="app-btn-secondary !min-h-9 !p-2"
             title="Edit employee"
             aria-label="Edit employee"
           >
@@ -910,7 +804,7 @@ export default function EmployeeManagementPage() {
           size="sm"
           variant="outline"
           onClick={() => handleEmployeeSelect(emp)}
-          className={backgroundStyles.buttonSecondary}
+          className={`${backgroundStyles.buttonSecondary} !min-h-9 whitespace-nowrap !px-2.5 !py-1.5 text-xs`}
         >
           View PPE Records
         </Button>
@@ -921,14 +815,14 @@ export default function EmployeeManagementPage() {
             setSelectedEmployee(emp);
             setActiveTab('issued-items');
           }}
-          className={backgroundStyles.buttonSecondary}
+          className={`${backgroundStyles.buttonSecondary} !min-h-9 whitespace-nowrap !px-2.5 !py-1.5 text-xs`}
         >
           Issued Items
         </Button>
         {isAdmin && emp.active !== 'N' && (
           <button
             onClick={() => handleDeactivate(emp.empno)}
-            className={`p-1 ${backgroundStyles.buttonDestructive} rounded-lg transition-all duration-300`}
+            className="app-btn-danger !min-h-9 !p-2"
             title="Deactivate employee"
             aria-label="Deactivate employee"
           >
@@ -940,19 +834,40 @@ export default function EmployeeManagementPage() {
   }));
 
   return (
-    <div className={backgroundStyles.container}>
-      {/* Animated background canvas */}
-      <canvas ref={canvasRef} className="absolute inset-0 z-10" />
-      
-      {/* Main content */}
-      <div className="relative z-20 flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6 min-h-screen">
-        {/* Header Section */}
-        <div className={`${backgroundStyles.headerBg} rounded-2xl p-6 shadow-xl`}>
-          <h1 className={`text-2xl font-bold ${backgroundStyles.headerTitle} mb-2`}>
-            Employee Management
-          </h1>
-          <p className={`${backgroundStyles.headerSubtitle} text-lg`}>Manage employee information and status</p>
-        </div>
+    <div className="app-page">
+      <div className="app-page-container">
+        <PageHeader
+          eyebrow="People workspace"
+          title={workforceFilter === 'rental' ? 'Rental Employees' : workforceFilter === 'own' ? 'Own Employees' : 'Employee Management'}
+          description="Manage employee records, organizational structure, PPE history, and issued items without losing context."
+          icon={Users}
+          meta={(
+            <>
+              <span className="app-badge">{employees.length} records in view</span>
+              {workforceFilter && <span className="app-badge">{workforceFilter === 'own' ? 'Own workforce' : 'Rental workforce'}</span>}
+            </>
+          )}
+          actions={isAdmin ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  resetBulkInsertState();
+                  setShowBulkInsertModal(true);
+                }}
+                className="app-btn-secondary"
+              >
+                <Upload className="h-4 w-4" />
+                Bulk Insert
+              </Button>
+              <Button type="button" onClick={() => setActiveTab('form')} className="app-btn-primary">
+                <Plus className="h-4 w-4" />
+                Add Employee
+              </Button>
+            </>
+          ) : undefined}
+        />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className={`${backgroundStyles.tabsBg} rounded-xl p-1`}>
@@ -995,12 +910,12 @@ export default function EmployeeManagementPage() {
           </TabsList>
 
         <TabsContent value="list">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             <div className="mb-6">
-              <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-4`}>Employee Records</h2>
+              <h2 className={`mb-4 text-lg font-semibold ${backgroundStyles.cardTitle}`}>Employee Records</h2>
               <div className="flex flex-col gap-4">
-                <div className="flex gap-4 flex-wrap">
-                  <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
                     <Input
                       placeholder="Search by employee number..."
                       value={empNumberSearch}
@@ -1021,7 +936,7 @@ export default function EmployeeManagementPage() {
                           }
                         }
                       }}
-                      className={`max-w-sm ${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                      className={`w-full sm:max-w-xs ${backgroundStyles.inputBg} text-sm`}
                     />
                     {empNumberSearch && (
                       <Button 
@@ -1037,7 +952,7 @@ export default function EmployeeManagementPage() {
                       </Button>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                     <Input
                       placeholder="Search by employee name..."
                       value={searchTerm}
@@ -1054,7 +969,7 @@ export default function EmployeeManagementPage() {
                           applyNameSearch(searchTerm);
                         }
                       }}
-                      className={`max-w-sm ${backgroundStyles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                      className={`w-full sm:max-w-xs ${backgroundStyles.inputBg} text-sm`}
                     />
                     <Button
                       variant="outline"
@@ -1068,7 +983,7 @@ export default function EmployeeManagementPage() {
                     <select
                       value={workforceFilter}
                       onChange={(e) => setWorkforceFilter(e.target.value)}
-                      className={`px-4 py-2 ${backgroundStyles.inputBg} rounded-xl`}
+                      className={`w-full px-3.5 py-2.5 text-sm sm:w-auto ${backgroundStyles.inputBg}`}
                     >
                       <option value="">All employees</option>
                       <option value="own">Own employees</option>
@@ -1088,26 +1003,6 @@ export default function EmployeeManagementPage() {
                       </Button>
                     )}
                   </div>
-                  {isAdmin && (
-                    <>
-                      <Button 
-                        onClick={() => setActiveTab('form')}
-                        className={backgroundStyles.buttonPrimary}
-                      >
-                        Add New Employee
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          resetBulkInsertState();
-                          setShowBulkInsertModal(true);
-                        }}
-                        className={backgroundStyles.buttonSecondary}
-                      >
-                        Bulk Insert
-                      </Button>
-                    </>
-                  )}
                   {(empNumberSearch || searchTerm || appliedEmpNumberSearch || appliedSearchTerm) && (
                     <Button 
                       variant="outline"
@@ -1134,7 +1029,7 @@ export default function EmployeeManagementPage() {
                           : searchTerm.trim() && searchTerm.trim() !== appliedSearchTerm
                             ? `Waiting for the full name. Search runs after you pause typing.`
                             : appliedSearchTerm
-                              ? `Showing focused name matches for "${appliedSearchTerm}" (${employees.length})`
+                              ? `Showing focused name matches for "${appliedSearchTerm}" (${pagination.total})`
                               : searching
                                 ? 'Updating employee list...'
                                 : null}
@@ -1149,7 +1044,30 @@ export default function EmployeeManagementPage() {
                 </div>
               ) : (
                 <div className={searching ? 'opacity-70 transition-opacity' : 'transition-opacity'}>
-                  <ResponsiveTable columns={columns} data={tableData} variant={theme === 'light' ? 'light' : 'glassmorphic'} />
+                  <ResponsiveTable
+                    columns={columns}
+                    data={tableData}
+                    variant={theme === 'light' ? 'light' : 'glassmorphic'}
+                    className="employee-records-table"
+                  />
+                </div>
+              )}
+              {!loading && employees.length > 0 && (
+                <div className="mt-5 flex flex-col gap-3 border-t border-primary-light pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className={`text-sm ${backgroundStyles.searchInfo}`}>
+                    Showing {employees.length} of {pagination.total || employees.length} employees
+                  </p>
+                  {pagination.page < pagination.totalPages && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void fetchEmployees(undefined, pagination.page + 1, true)}
+                      disabled={loadingMore || searching}
+                      className={`min-w-28 ${backgroundStyles.buttonSecondary}`}
+                    >
+                      {loadingMore ? <EpcoraSpinner size="sm" label="Loading more employees…" /> : 'More'}
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -1157,7 +1075,7 @@ export default function EmployeeManagementPage() {
         </TabsContent>
 
         <TabsContent value="form">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-6`}>
               {editingEmployee ? 'Edit Employee' : 'Add New Employee'}
             </h2>
@@ -1179,7 +1097,7 @@ export default function EmployeeManagementPage() {
         </TabsContent>
 
         <TabsContent value="departments">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             <OrgHierarchyPanel
               title="Departments"
               itemLabel="Department"
@@ -1208,7 +1126,7 @@ export default function EmployeeManagementPage() {
         </TabsContent>
 
         <TabsContent value="designations">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             <OrgHierarchyPanel
               title="Designations"
               itemLabel="Designation"
@@ -1237,7 +1155,7 @@ export default function EmployeeManagementPage() {
         </TabsContent>
 
         <TabsContent value="ppe-records">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             <div className="mb-6">
               <h2 className={`text-2xl font-semibold ${backgroundStyles.cardTitle} mb-2`}>
                 PPE Records - {selectedEmployee?.empname} ({selectedEmployee?.empno})
@@ -1259,7 +1177,7 @@ export default function EmployeeManagementPage() {
         </TabsContent>
 
         <TabsContent value="issued-items">
-          <div className={`${backgroundStyles.cardBg} rounded-2xl p-6 shadow-xl`}>
+          <div className={`${backgroundStyles.cardBg} p-5 md:p-6`}>
             {selectedEmployee && (
               <EmployeeIssuedItemsPanel
                 empno={selectedEmployee.empno}
@@ -1273,9 +1191,9 @@ export default function EmployeeManagementPage() {
       </Tabs>
 
       {showBulkInsertModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className={`${backgroundStyles.cardBg} w-full max-w-3xl rounded-2xl p-6 shadow-xl`}>
-            <h3 className={`mb-4 text-2xl font-semibold ${backgroundStyles.cardTitle}`}>Bulk Insert Employees</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[3px]">
+          <div className={`${backgroundStyles.cardBg} max-h-[90dvh] w-full max-w-3xl overflow-y-auto p-5 md:p-6`} role="dialog" aria-modal="true" aria-labelledby="bulk-employees-title">
+            <h3 id="bulk-employees-title" className={`mb-4 text-xl font-semibold ${backgroundStyles.cardTitle}`}>Bulk Insert Employees</h3>
             <div className="space-y-4">
               <p className={`text-sm ${backgroundStyles.searchInfo}`}>
                 Download the template, fill all rows, upload the file, then validate before insertion.
@@ -1395,9 +1313,9 @@ export default function EmployeeManagementPage() {
       )}
 
       {errorModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className={`${backgroundStyles.cardBg} w-full max-w-2xl rounded-2xl p-6 shadow-xl`}>
-            <h3 className={`mb-3 text-xl font-semibold ${backgroundStyles.cardTitle}`}>{errorModalTitle}</h3>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[3px]">
+          <div className={`${backgroundStyles.cardBg} max-h-[90dvh] w-full max-w-2xl overflow-y-auto p-5 md:p-6`} role="alertdialog" aria-modal="true" aria-labelledby="employee-error-title">
+            <h3 id="employee-error-title" className={`mb-3 text-xl font-semibold ${backgroundStyles.cardTitle}`}>{errorModalTitle}</h3>
             <div className={`max-h-80 overflow-auto whitespace-pre-wrap rounded-xl border p-4 text-sm ${backgroundStyles.inputBg}`}>
               {errorModalContent}
             </div>
@@ -1411,5 +1329,17 @@ export default function EmployeeManagementPage() {
       )}
       </div>
     </div>
+  );
+}
+
+export default function EmployeeManagementPage() {
+  return (
+    <Suspense fallback={
+      <div className="app-page flex min-h-[50vh] items-center justify-center">
+        <EpcoraSpinner size="lg" label="Loading employees…" />
+      </div>
+    }>
+      <EmployeeManagementContent />
+    </Suspense>
   );
 }

@@ -1,8 +1,8 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { PencilIcon, TrashIcon, PlusIcon } from '@heroicons/react/24/outline';
-
-import ThemeSwitcher from '@/app/components/ThemeSwitcher';
+import { PencilIcon, TrashIcon, PlusIcon, Squares2X2Icon } from '@heroicons/react/24/outline';
+import PageHeader from '@/app/components/PageHeader';
+import { adminPageStyles } from '@/lib/adminPageStyles';
 
 interface Category {
   _id: string;
@@ -163,107 +163,98 @@ export default function CategoriesManagement() {
     } : null);
   };
 
+  const styles = adminPageStyles;
+
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-slate-900">
-      <div className="container mx-auto p-6">
-        <div className="flex justify-end mb-4">
-          <ThemeSwitcher />
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-lg shadow-lg p-6">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-            Categories Management
-          </h1>
-
-          {/* Tab Navigation */}
-          <div className="flex gap-4 mb-6">
-            <button
-              onClick={() => setActiveTab('mme')}
-              className={`px-4 py-2 rounded-md transition-colors ${
-                activeTab === 'mme'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-600'
-              }`}
-            >
-              MME Categories
-            </button>
-            <button
-              onClick={() => setActiveTab('fixed')}
-              className={`px-4 py-2 rounded-md transition-colors ${
-                activeTab === 'fixed'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-slate-600'
-              }`}
-            >
-              Fixed Asset Categories
-            </button>
-          </div>
-
-          {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-200 px-4 py-2 rounded-lg text-sm mb-4">
-              {error}
+    <div className={styles.bg}>
+      <div className="app-page-container max-w-6xl">
+        <PageHeader
+          eyebrow="Administration"
+          title="Categories"
+          description="Keep MME and fixed asset taxonomies consistent with clearly organized categories and subcategories."
+          icon={Squares2X2Icon}
+          actions={
+            <div className="flex flex-wrap gap-2" aria-label="Category type">
+              <button
+                type="button"
+                onClick={() => setActiveTab('mme')}
+                className={activeTab === 'mme' ? styles.button : styles.buttonSecondary}
+                aria-pressed={activeTab === 'mme'}
+              >
+                MME Categories
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('fixed')}
+                className={activeTab === 'fixed' ? styles.button : styles.buttonSecondary}
+                aria-pressed={activeTab === 'fixed'}
+              >
+                Fixed Asset Categories
+              </button>
             </div>
-          )}
+          }
+        />
 
-          {/* Categories Section */}
-          <div className="mb-8">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Categories
-            </h2>
+        {error && (
+          <div role="alert" className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300">
+            {error}
+          </div>
+        )}
 
-            {/* Add Category Form */}
-            <div className="flex gap-2 mb-4">
+        <div className="grid items-start gap-6 xl:grid-cols-2">
+          <section className={`${styles.card} p-5 md:p-6`} aria-labelledby="categories-heading">
+            <div className="mb-5">
+              <h2 id="categories-heading" className={`text-lg font-semibold ${styles.text}`}>Categories</h2>
+              <p className={`mt-1 text-sm ${styles.textMuted}`}>Add a top-level group or rename an existing one inline.</p>
+            </div>
+
+            <div className="mb-5 flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 placeholder="New category name"
-                className="flex-1 bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white 
-                         border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2
-                         focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                aria-label="New category name"
+                className={`${styles.input} min-w-0 flex-1 px-3.5 py-2.5`}
               />
-              <button
-                onClick={handleAddCategory}
-                className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 
-                         text-white px-4 py-2 rounded-md transition-colors"
-              >
+              <button type="button" onClick={handleAddCategory} className={styles.button}>
+                <PlusIcon className="h-4 w-4" />
                 Add Category
               </button>
             </div>
 
-            {/* Categories List */}
             <div className="space-y-2">
               {categories.map((category) => (
                 <div
                   key={category._id}
-                  className="flex items-center justify-between bg-gray-50 dark:bg-slate-700/50 
-                           border border-gray-200 dark:border-slate-600 p-3 rounded-md"
+                  className="flex min-h-[58px] items-center justify-between gap-3 rounded-xl border border-primary-light bg-primary-slate p-3"
                 >
                   {editingCategory?._id === category._id ? (
                     <input
                       type="text"
                       value={editingCategory.name}
                       onChange={(e) => setEditingCategory(prev => prev ? { ...prev, name: e.target.value } : null)}
-                      className="flex-1 bg-white dark:bg-slate-600 text-gray-900 dark:text-white 
-                               border border-gray-300 dark:border-slate-500 rounded-md px-2 py-1 mr-2
-                               focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                      aria-label="Category name"
+                      className={`${styles.input} mr-1 min-w-0 flex-1 px-3 py-2`}
                     />
                   ) : (
-                    <span className="text-gray-900 dark:text-white">{category.name}</span>
+                    <span className={`min-w-0 flex-1 break-words text-sm font-medium ${styles.text}`}>{category.name}</span>
                   )}
-                  
-                  <div className="flex gap-2">
+
+                  <div className="flex shrink-0 gap-2">
                     {editingCategory?._id === category._id ? (
                       <>
                         <button
+                          type="button"
                           onClick={() => handleUpdateCategory(editingCategory)}
-                          className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300"
+                          className={`${styles.button} !min-h-9 px-3 py-1.5 text-xs`}
                         >
                           Save
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingCategory(null)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                          className={`${styles.buttonSecondary} !min-h-9 px-3 py-1.5 text-xs`}
                         >
                           Cancel
                         </button>
@@ -271,14 +262,20 @@ export default function CategoriesManagement() {
                     ) : (
                       <>
                         <button
+                          type="button"
                           onClick={() => setEditingCategory(category)}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                          className={`${styles.buttonSecondary} !min-h-9 !p-2`}
+                          title="Edit category"
+                          aria-label={`Edit ${category.name}`}
                         >
                           <PencilIcon className="h-4 w-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteCategory(category._id)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                          className={`${styles.buttonDanger} !min-h-9 !p-2`}
+                          title="Delete category"
+                          aria-label={`Delete ${category.name}`}
                         >
                           <TrashIcon className="h-4 w-4" />
                         </button>
@@ -288,22 +285,20 @@ export default function CategoriesManagement() {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
 
-          {/* Subcategories Section */}
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-              Subcategories
-            </h2>
-            
-            {/* Add Subcategory Form */}
-            <div className="flex gap-2 mb-4">
+          <section className={`${styles.card} p-5 md:p-6`} aria-labelledby="subcategories-heading">
+            <div className="mb-5">
+              <h2 id="subcategories-heading" className={`text-lg font-semibold ${styles.text}`}>Subcategories</h2>
+              <p className={`mt-1 text-sm ${styles.textMuted}`}>Create more specific groups within a parent category.</p>
+            </div>
+
+            <div className="mb-5 grid gap-2 sm:grid-cols-2">
               <select
                 value={newSubcategory.category}
                 onChange={(e) => setNewSubcategory(prev => ({ ...prev, category: e.target.value }))}
-                className="bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white 
-                         border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2
-                         focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                aria-label="Parent category"
+                className={`${styles.input} px-3.5 py-2.5`}
               >
                 <option value="">Select Category</option>
                 {categories.map((category) => (
@@ -317,30 +312,28 @@ export default function CategoriesManagement() {
                 value={newSubcategory.name}
                 onChange={(e) => setNewSubcategory(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="New subcategory name"
-                className="flex-1 bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white 
-                         border border-gray-300 dark:border-slate-600 rounded-md px-3 py-2
-                         focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-transparent"
+                aria-label="New subcategory name"
+                className={`${styles.input} min-w-0 px-3.5 py-2.5`}
               />
               <button
+                type="button"
                 onClick={handleAddSubcategory}
                 disabled={!newSubcategory.category || !newSubcategory.name}
-                className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 
-                         text-white px-4 py-2 rounded-md transition-colors"
+                className={`${styles.button} sm:col-span-2 sm:justify-self-start`}
               >
+                <PlusIcon className="h-4 w-4" />
                 Add Subcategory
               </button>
             </div>
 
-            {/* Subcategories List */}
             <div className="space-y-2">
               {subcategories.map((subcategory) => (
                 <div
                   key={subcategory._id}
-                  className="flex items-center justify-between bg-gray-50 dark:bg-slate-700/50 
-                           border border-gray-200 dark:border-slate-600 p-3 rounded-md"
+                  className="flex min-h-[58px] items-center justify-between gap-3 rounded-xl border border-primary-light bg-primary-slate p-3"
                 >
                   {editingSubcategory?._id === subcategory._id ? (
-                    <div className="flex-1 flex gap-2 mr-2">
+                    <div className="mr-1 flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
                       <select
                         value={editingSubcategory.category}
                         onChange={(e) => setEditingSubcategory(prev => prev ? {
@@ -348,8 +341,8 @@ export default function CategoriesManagement() {
                           category: prev.category,
                           name: e.target.value
                         } : null)}
-                        className="bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white 
-                                 border border-gray-300 dark:border-slate-600 rounded-md px-2 py-1"
+                        aria-label="Subcategory parent"
+                        className={`${styles.input} min-w-0 px-3 py-2`}
                       >
                         {categories.map((category) => (
                           <option key={category._id} value={category.name}>
@@ -360,33 +353,35 @@ export default function CategoriesManagement() {
                       <input
                         type="text"
                         value={editingSubcategory.name}
-                        onChange={(e) => setEditingSubcategory(prev => 
+                        onChange={(e) => setEditingSubcategory(prev =>
                           prev ? { ...prev, name: e.target.value } : null
                         )}
-                        className="flex-1 bg-gray-50 dark:bg-slate-700 text-gray-900 dark:text-white 
-                                 border border-gray-300 dark:border-slate-600 rounded-md px-2 py-1"
+                        aria-label="Subcategory name"
+                        className={`${styles.input} min-w-0 flex-1 px-3 py-2`}
                       />
                     </div>
                   ) : (
-                    <div className="text-gray-900 dark:text-white">
-                      <span className="text-gray-400 dark:text-gray-500">{subcategory.category}</span>
-                      <span className="mx-2">→</span>
-                      <span>{subcategory.name}</span>
+                    <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm ${styles.text}`}>
+                      <span className={styles.textMuted}>{subcategory.category}</span>
+                      <span aria-hidden className="text-text-muted">→</span>
+                      <span className="break-words font-medium">{subcategory.name}</span>
                     </div>
                   )}
-                  
-                  <div className="flex gap-2">
+
+                  <div className="flex shrink-0 gap-2">
                     {editingSubcategory?._id === subcategory._id ? (
                       <>
                         <button
+                          type="button"
                           onClick={() => handleUpdateSubcategory(editingSubcategory)}
-                          className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300"
+                          className={`${styles.button} !min-h-9 px-3 py-1.5 text-xs`}
                         >
                           Save
                         </button>
                         <button
+                          type="button"
                           onClick={() => setEditingSubcategory(null)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                          className={`${styles.buttonSecondary} !min-h-9 px-3 py-1.5 text-xs`}
                         >
                           Cancel
                         </button>
@@ -394,14 +389,20 @@ export default function CategoriesManagement() {
                     ) : (
                       <>
                         <button
+                          type="button"
                           onClick={() => setEditingSubcategory(subcategory)}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                          className={`${styles.buttonSecondary} !min-h-9 !p-2`}
+                          title="Edit subcategory"
+                          aria-label={`Edit ${subcategory.name}`}
                         >
                           <PencilIcon className="h-4 w-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDeleteSubcategory(subcategory._id)}
-                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                          className={`${styles.buttonDanger} !min-h-9 !p-2`}
+                          title="Delete subcategory"
+                          aria-label={`Delete ${subcategory.name}`}
                         >
                           <TrashIcon className="h-4 w-4" />
                         </button>
@@ -411,7 +412,7 @@ export default function CategoriesManagement() {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

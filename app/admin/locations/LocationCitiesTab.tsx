@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { PencilIcon, TrashIcon, PlusIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { useAppTheme } from '@/app/contexts/ThemeContext';
+import { adminPageStyles } from '@/lib/adminPageStyles';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface CityRow {
   _id: string;
@@ -11,7 +12,6 @@ interface CityRow {
 }
 
 export default function LocationCitiesTab() {
-  const { theme } = useAppTheme();
   const [warehouse, setWarehouse] = useState<CityRow[]>([]);
   const [department, setDepartment] = useState<CityRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,42 +21,7 @@ export default function LocationCitiesTab() {
   const [newName, setNewName] = useState('');
   const [editing, setEditing] = useState<{ _id: string; name: string } | null>(null);
 
-  const getThemeStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          card: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          input: 'bg-white/10 border border-white/20 text-white placeholder-white/50',
-          button: 'bg-teal-500 hover:bg-teal-600 text-white',
-          buttonSecondary: 'bg-white/10 hover:bg-white/20 text-white border border-white/20',
-          text: 'text-white',
-          textMuted: 'text-white/60',
-          tableRow: 'border-white/10 hover:bg-white/5',
-        };
-      case 'light':
-        return {
-          card: 'bg-white border-2 border-blue-200 shadow-md',
-          input: 'bg-white border-2 border-blue-200 text-gray-900 placeholder-gray-500',
-          button: 'bg-blue-600 hover:bg-blue-700 text-white',
-          buttonSecondary: 'bg-gray-100 hover:bg-gray-200 text-gray-900 border-2 border-blue-200',
-          text: 'text-gray-900',
-          textMuted: 'text-gray-600',
-          tableRow: 'border-blue-200 hover:bg-blue-50',
-        };
-      default:
-        return {
-          card: 'bg-slate-800/50 border border-slate-700',
-          input: 'bg-slate-700 border border-slate-600 text-slate-100 placeholder-slate-400',
-          button: 'bg-teal-600 hover:bg-teal-700 text-white',
-          buttonSecondary: 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600',
-          text: 'text-slate-100',
-          textMuted: 'text-slate-400',
-          tableRow: 'border-slate-700 hover:bg-slate-700/50',
-        };
-    }
-  };
-
-  const styles = getThemeStyles();
+  const styles = adminPageStyles;
 
   const load = async () => {
     try {
@@ -137,9 +102,9 @@ export default function LocationCitiesTab() {
 
   const renderTable = (title: string, rows: CityRow[]) => (
     <div className={`${styles.card} rounded-lg overflow-hidden mb-8`}>
-      <div className={`px-4 py-3 border-b border-white/10 ${styles.text} font-semibold`}>{title}</div>
+      <div className={`px-4 py-3 border-b border-primary-light ${styles.text} font-semibold`}>{title}</div>
       {loading ? (
-        <div className={`p-6 text-center ${styles.textMuted}`}>Loading…</div>
+        <div className="flex justify-center p-6"><EpcoraSpinner label="Loading city lists…" /></div>
       ) : rows.length === 0 ? (
         <div className={`p-6 text-center ${styles.textMuted}`}>No cities yet.</div>
       ) : (
@@ -199,7 +164,7 @@ export default function LocationCitiesTab() {
                         <button
                           type="button"
                           onClick={() => handleDelete(row._id, row.name)}
-                          className="bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-200 p-1.5 rounded"
+                          className={`${styles.buttonDanger} !min-h-9 !p-2`}
                           title="Delete"
                         >
                           <TrashIcon className="h-5 w-5" />
@@ -224,20 +189,20 @@ export default function LocationCitiesTab() {
       </p>
 
       {error && (
-        <div className="mb-4 p-4 bg-red-500/20 border border-red-500/50 text-red-200 rounded-lg flex justify-between items-center">
+        <div role="alert" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)}>
+          <button type="button" onClick={() => setError(null)} className="shrink-0 rounded-md p-1 hover:bg-red-500/10" aria-label="Dismiss error">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>
       )}
       {success && (
-        <div className="mb-4 p-4 bg-green-500/20 border border-green-500/50 text-green-200 rounded-lg flex justify-between items-center">
+        <div role="status" className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
           <span className="flex items-center gap-2">
             <CheckIcon className="h-5 w-5" />
             {success}
           </span>
-          <button type="button" onClick={() => setSuccess(null)}>
+          <button type="button" onClick={() => setSuccess(null)} className="shrink-0 rounded-md p-1 hover:bg-emerald-500/10" aria-label="Dismiss success message">
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>

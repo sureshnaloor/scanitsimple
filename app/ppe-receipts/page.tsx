@@ -11,6 +11,7 @@ import SearchablePPESelect from '@/components/SearchablePPESelect';
 import { PPEReceipt } from '@/types/ppe';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface PPEReceiptFormData {
   ppeId: string;
@@ -357,7 +358,7 @@ export default function PPEReceiptsPage() {
               </CardHeader>
               <CardContent>
                 {loading ? (
-                  <div className={cn('text-center py-8', s.loadingText)}>Loading receipts...</div>
+                  <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading PPE receipts…" /></div>
                 ) : (
                   <div className={theme === 'default' ? 'dark' : undefined}>
                     <ResponsiveTable
@@ -392,7 +393,7 @@ export default function PPEReceiptsPage() {
                     {currentStock !== null && (
                       <div className={s.stockBox}>
                         <p className={cn('text-sm', s.stockStrong)}>
-                          <strong>Current Stock:</strong> {stockLoading ? 'Loading...' : currentStock} units
+                          <strong>Current Stock:</strong> {stockLoading ? <EpcoraSpinner size="sm" className="mx-1 align-middle" label="Loading current stock…" /> : currentStock} units
                         </p>
                         <p className={cn('text-sm mt-1', s.stockMuted)}>
                           After receipt: {currentStock + formData.quantityReceived} units

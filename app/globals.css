@@ -707,7 +707,8 @@ body {
     @apply flex items-center gap-3 text-sm font-medium text-navy;
   }
   .check-badge {
-    @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/25;
+    @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-full;
+    background: color-mix(in oklch, var(--color-gold) 25%, transparent);
   }
   .icon-chip {
     @apply mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-epc-primary/5 text-epc-primary ring-1 ring-epc-primary/15 transition-all duration-500 group-hover:bg-gold group-hover:text-ink group-hover:ring-gold;

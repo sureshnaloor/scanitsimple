@@ -45,17 +45,6 @@ export default function ContactPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-10 flex gap-4">
-              {['LinkedIn', 'Twitter', 'GitHub'].map((s) => (
-                <a
-                  key={s}
-                  href="#"
-                  className="rounded-md border border-primary-light px-4 py-2 text-sm text-text-muted hover:border-accent-teal hover:text-accent-teal transition-colors"
-                >
-                  {s}
-                </a>
-              ))}
-            </div>
           </FadeUp>
 
           <FadeUp delay={0.2}>

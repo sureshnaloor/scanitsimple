@@ -1,5 +1,12 @@
 import type { Config } from "tailwindcss";
 
+const variableColor = (variable: string): any =>
+  ({ opacityValue }: { opacityValue?: string }) => {
+    if (opacityValue === undefined) return `var(${variable})`;
+    const percentage = `${Number.parseFloat(opacityValue) * 100}%`;
+    return `color-mix(in oklch, var(${variable}) ${percentage}, transparent)`;
+  };
+
 const config: Config = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -64,19 +71,19 @@ const config: Config = {
   			success: '#10B981',
   			warning: '#F59E0B',
   			error: '#EF4444',
-  			'epc-primary': '#074E84',
-  			'epc-secondary': '#2380C6',
-  			gold: '#FCBC45',
-  			golddeep: '#E8A020',
-  			ink: '#05052D',
-  			navy: '#0A1B33',
-  			body: '#505E6B',
-  			mist: '#F6F4FF',
-  			line: '#E7E3F5',
+			'epc-primary': variableColor('--color-epc-primary'),
+			'epc-secondary': variableColor('--color-epc-secondary'),
+			gold: variableColor('--color-gold'),
+			golddeep: variableColor('--color-gold-deep'),
+			ink: variableColor('--color-ink'),
+			navy: variableColor('--color-navy'),
+			body: variableColor('--color-body'),
+			mist: variableColor('--color-mist'),
+			line: variableColor('--color-line'),
   		},
   		fontFamily: {
   			display: ['var(--font-heebo)', 'Heebo', 'sans-serif'],
-  			body: ['var(--font-inter)', 'Inter', 'sans-serif'],
+			body: ['var(--font-geist-sans)', 'Geist', 'sans-serif'],
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

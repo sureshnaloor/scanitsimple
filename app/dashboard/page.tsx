@@ -15,6 +15,7 @@ import { QuickActions } from '@/app/components/dashboard/quick-actions';
 import { SectionHeader } from '@/app/components/marketing/section-header';
 import { Button } from '@/components/ui/button';
 import type { DashboardOverviewResponse } from '@/types/dashboard';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 export default function DashboardPage() {
   const { resolvedTheme } = useTheme();
@@ -161,7 +162,7 @@ export default function DashboardPage() {
               <h3 className="text-h4 mb-4">Latest PPE Issues</h3>
               <div className="space-y-2">
                 {overviewLoading ? (
-                  <p className="text-sm text-text-muted">Loading…</p>
+                  <div className="flex justify-center py-4"><EpcoraSpinner label="Loading dashboard activity…" /></div>
                 ) : overview?.recentPpe?.length ? (
                   overview.recentPpe.map((r) => (
                     <div
@@ -186,7 +187,7 @@ export default function DashboardPage() {
               <h3 className="text-h4 mb-4">Project Return Materials</h3>
               <div className="space-y-2">
                 {overviewLoading ? (
-                  <p className="text-sm text-text-muted">Loading…</p>
+                  <div className="flex justify-center py-4"><EpcoraSpinner label="Loading dashboard activity…" /></div>
                 ) : overview?.recentProjectReturns?.length ? (
                   overview.recentProjectReturns.map((m) => (
                     <div

@@ -1,11 +1,13 @@
 'use client';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { PencilIcon, TrashIcon, PlusIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
-import { useAppTheme } from '@/app/contexts/ThemeContext';
+import { PencilIcon, TrashIcon, PlusIcon, XMarkIcon, CheckIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import { adminPageStyles } from '@/lib/adminPageStyles';
+import PageHeader from '@/app/components/PageHeader';
 import LocationCitiesTab from './LocationCitiesTab';
 import PremisesLocationMap from '@/app/components/PremisesLocationMap';
 import type { PremisesKind } from '@/lib/premisesTownCity';
 import * as XLSX from 'xlsx';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Location {
   _id: string;
@@ -72,7 +74,6 @@ function premisesTypeLabel(kind?: PremisesKind | string | null) {
 }
 
 export default function LocationsManagement() {
-  const { theme } = useAppTheme();
   const [activeTab, setActiveTab] = useState<'cities' | 'premises'>('cities');
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,45 +109,7 @@ export default function LocationsManagement() {
 
   const [premisesListFilter, setPremisesListFilter] = useState<'all' | 'warehouse' | 'department'>('all');
 
-  const getThemeStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          bg: 'bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          card: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          input: 'bg-white/10 border border-white/20 text-white placeholder-white/50',
-          button: 'bg-teal-500 hover:bg-teal-600 text-white',
-          buttonSecondary: 'bg-white/10 hover:bg-white/20 text-white border border-white/20',
-          text: 'text-white',
-          textMuted: 'text-white/60',
-          tableRow: 'border-white/10 hover:bg-white/5',
-        };
-      case 'light':
-        return {
-          bg: 'bg-gradient-to-br from-gray-50 via-blue-50 to-gray-100',
-          card: 'bg-white border-2 border-blue-200 shadow-md',
-          input: 'bg-white border-2 border-blue-200 text-gray-900 placeholder-gray-500',
-          button: 'bg-blue-600 hover:bg-blue-700 text-white',
-          buttonSecondary: 'bg-gray-100 hover:bg-gray-200 text-gray-900 border-2 border-blue-200',
-          text: 'text-gray-900',
-          textMuted: 'text-gray-600',
-          tableRow: 'border-blue-200 hover:bg-blue-50',
-        };
-      default:
-        return {
-          bg: 'bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#0f172a]',
-          card: 'bg-slate-800/50 border border-slate-700',
-          input: 'bg-slate-700 border border-slate-600 text-slate-100 placeholder-slate-400',
-          button: 'bg-teal-600 hover:bg-teal-700 text-white',
-          buttonSecondary: 'bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600',
-          text: 'text-slate-100',
-          textMuted: 'text-slate-400',
-          tableRow: 'border-slate-700 hover:bg-slate-700/50',
-        };
-    }
-  };
-
-  const styles = getThemeStyles();
+  const styles = adminPageStyles;
 
   const fetchLocations = useCallback(async () => {
     try {
@@ -509,17 +472,18 @@ export default function LocationsManagement() {
   return (
     <div className={`min-h-screen ${styles.bg} p-4 sm:p-6 lg:p-8`}>
       <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-start gap-4 mb-6 flex-wrap">
-          <div>
-            <h1 className={`text-2xl font-bold ${styles.text} mb-2`}>Locations</h1>
-            <p className={styles.textMuted}>
-              City names for custody and projects, and camp/office premises records.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {tabBtn('cities', 'City lists')} {tabBtn('premises', 'Premises')}
-          </div>
-        </div>
+        <PageHeader
+          eyebrow="Administration"
+          title="Locations"
+          description="Manage city lists for custody and projects, plus warehouse and camp/office premises records."
+          icon={MapPinIcon}
+          actions={
+            <div className="flex flex-wrap gap-2" aria-label="Location views">
+              {tabBtn('cities', 'City lists')}
+              {tabBtn('premises', 'Premises')}
+            </div>
+          }
+        />
 
         {activeTab === 'cities' && <LocationCitiesTab />}
 
@@ -557,21 +521,21 @@ export default function LocationsManagement() {
             </div>
 
             {error && (
-              <div className="mb-6 p-4 bg-red-500/20 border border-red-500/50 text-red-200 rounded-lg flex items-center justify-between">
+              <div role="alert" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-700 dark:border-red-400/30 dark:bg-red-400/10 dark:text-red-300">
                 <span>{error}</span>
-                <button type="button" onClick={() => setError(null)} className="text-red-200 hover:text-red-100">
+                <button type="button" onClick={() => setError(null)} className="shrink-0 rounded-md p-1 hover:bg-red-500/10" aria-label="Dismiss error">
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
             )}
 
             {success && (
-              <div className="mb-6 p-4 bg-green-500/20 border border-green-500/50 text-green-200 rounded-lg flex items-center justify-between">
+              <div role="status" className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
                 <span className="flex items-center gap-2">
                   <CheckIcon className="h-5 w-5" />
                   {success}
                 </span>
-                <button type="button" onClick={() => setSuccess(null)} className="text-green-200 hover:text-green-100">
+                <button type="button" onClick={() => setSuccess(null)} className="shrink-0 rounded-md p-1 hover:bg-emerald-500/10" aria-label="Dismiss success message">
                   <XMarkIcon className="h-5 w-5" />
                 </button>
               </div>
@@ -633,7 +597,7 @@ export default function LocationsManagement() {
                       required
                       disabled={citiesLoading}
                     >
-                      <option value="">{citiesLoading ? 'Loading city lists…' : 'Select town/city'}</option>
+                      <option value="">Select town/city</option>
                       {(formData.premisesKind === 'warehouse'
                         ? locationCities.warehouse
                         : locationCities.department
@@ -648,6 +612,9 @@ export default function LocationsManagement() {
                         </option>
                       )}
                     </select>
+                    {citiesLoading && (
+                      <div className="mt-2 flex justify-end"><EpcoraSpinner size="sm" label="Loading city lists…" /></div>
+                    )}
                   </div>
 
                   <div>
@@ -661,7 +628,7 @@ export default function LocationsManagement() {
                     />
                   </div>
 
-                  <div className="border-t border-white/10 pt-4">
+                  <div className="border-t border-primary-light pt-4">
                     <h3 className={`text-sm font-semibold ${styles.text} mb-1`}>Log location (optional)</h3>
                     <p className={`text-xs ${styles.textMuted} mb-3`}>
                       Uses the same Google Map + GPS flow as asset log location. Coordinates are saved on this premises
@@ -792,7 +759,7 @@ export default function LocationsManagement() {
               </div>
               {loading ? (
                 <div className={`p-8 text-center ${styles.textMuted}`}>
-                  <p>Loading locations...</p>
+                  <EpcoraSpinner size="lg" label="Loading locations…" />
                 </div>
               ) : locations.length === 0 ? (
                 <div className={`p-8 text-center ${styles.textMuted}`}>
@@ -844,7 +811,7 @@ export default function LocationsManagement() {
                               <button
                                 type="button"
                                 onClick={() => handleDelete(location._id, location.locationName || 'Unknown')}
-                                className="bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 text-red-200 p-2 rounded-lg transition-all duration-200 hover:scale-110"
+                                className={`${styles.buttonDanger} !min-h-9 !p-2`}
                                 title="Delete"
                               >
                                 <TrashIcon className="h-5 w-5" />

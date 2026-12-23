@@ -10,6 +10,7 @@ import {
   type PremisesOption,
 } from '@/lib/custodyLocation';
 import type { Project } from '@/types/custody';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 type Props = {
   locationType: CustodyLocationType;
@@ -167,7 +168,7 @@ export default function CustodyLocationFields({
       <div>
         <label className={labelClass}>{isProjectSite ? 'City (record)' : 'City *'}</label>
         {!locationCitiesLoaded ? (
-          <p className={hintClass}>Loading cities…</p>
+          <div className="py-2"><EpcoraSpinner size="sm" label="Loading cities…" /></div>
         ) : cityList.length === 0 ? (
           <p className="text-sm text-amber-200/90">
             No cities configured for this type. Add them under Admin → Locations → City lists.
@@ -276,7 +277,7 @@ export default function CustodyLocationFields({
           {!custodyCity.trim() ? (
             <p className={hintClass}>Select a city first.</p>
           ) : loadingPremises ? (
-            <p className={hintClass}>Loading premises…</p>
+            <div className="py-2"><EpcoraSpinner size="sm" label="Loading premises…" /></div>
           ) : premiseOptions.length === 0 ? (
             <p className="text-sm text-amber-200/90">
               No premises for {displayCustodyLocationType(locationType)} in this city. Add them under Admin → Locations →

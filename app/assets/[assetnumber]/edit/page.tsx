@@ -10,6 +10,7 @@ import AssetCustodyEditor from '@/components/AssetCustodyEditor';
 import AssetOperationalAlerts from '@/components/AssetOperationalAlerts';
 import { hasCurrentCalibration, hasCurrentCustody, type AssetOperationalStatus } from '@/lib/asset-operational-status';
 import { FUEL_TYPES, type AssetCategoryNode, type AssetCurrentCalibration, type AssetCurrentCustody, type AssetMaintenanceRecord, type UnifiedAsset } from '@/types/unified-asset';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 export default function UnifiedAssetDetailPage() {
   const params = useParams();
@@ -130,7 +131,7 @@ export default function UnifiedAssetDetailPage() {
     return (
       <div className={fap.page}>
         <div className={fap.detailContainer}>
-          <p className="text-sm text-[#64748B]">Loading asset...</p>
+          <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading asset…" /></div>
         </div>
       </div>
     );

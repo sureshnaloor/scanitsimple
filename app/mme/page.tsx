@@ -13,7 +13,10 @@ import { AssetQRCode } from '@/components/AssetQRCode';
 import ResponsiveTanStackTable from '@/components/ui/responsive-tanstack-table';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import PageHeader from '@/app/components/PageHeader';
+import { BeakerIcon, MagnifyingGlassIcon, ArrowUpTrayIcon } from '@heroicons/react/24/outline';
 import { useAssetMasters, ASSET_STATUSES } from '@/lib/use-asset-masters';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface Equipment {
   _id: string;
@@ -514,58 +517,21 @@ export default function MMEPage() {
   }, [theme]);
 
   // Theme-based styling functions
-  const getBackgroundStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          textColor: 'text-white',
-          headerBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          headerHover: 'hover:bg-white/15',
-          headerTitle: 'bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-white/80',
-          searchBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          inputBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          resultsBg: 'border border-white/20 bg-white/10 backdrop-blur-lg',
-          emptyText: 'text-white/70',
-          spinnerColor: 'border-teal-400',
-          linkColor: 'text-teal-400 hover:text-teal-300',
-          cellText: 'text-white'
-        };
-      case 'light':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-gray-50 via-blue-50 to-gray-100',
-          textColor: 'text-gray-900',
-          headerBg: 'bg-white border-2 border-blue-200 shadow-lg',
-          headerHover: 'hover:bg-blue-50',
-          headerTitle: 'bg-gradient-to-r from-blue-600 to-teal-600 bg-clip-text text-transparent',
-          headerSubtitle: 'text-gray-700',
-          searchBg: 'bg-white border-2 border-blue-200 shadow-md',
-          inputBg: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          resultsBg: 'border-2 border-blue-200 bg-white shadow-md',
-          emptyText: 'text-gray-600',
-          spinnerColor: 'border-blue-500',
-          linkColor: 'text-blue-600 hover:text-blue-700',
-          cellText: 'text-gray-900'
-        };
-      default:
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          textColor: 'text-white',
-          headerBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          headerHover: 'hover:bg-white/15',
-          headerTitle: 'bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-white/80',
-          searchBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          inputBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          resultsBg: 'border border-white/20 bg-white/10 backdrop-blur-lg',
-          emptyText: 'text-white/70',
-          spinnerColor: 'border-teal-400',
-          linkColor: 'text-teal-400 hover:text-teal-300',
-          cellText: 'text-white'
-        };
-    }
-  };
+  const getBackgroundStyles = () => ({
+    container: 'app-page relative overflow-hidden',
+    textColor: 'text-text-primary',
+    headerBg: 'app-surface',
+    headerHover: '',
+    headerTitle: 'text-text-primary',
+    headerSubtitle: 'text-text-secondary',
+    searchBg: 'app-surface',
+    inputBg: 'app-control text-sm',
+    resultsBg: 'app-surface overflow-hidden',
+    emptyText: 'text-text-secondary',
+    spinnerColor: 'border-accent-teal',
+    linkColor: 'text-accent-teal hover:opacity-75',
+    cellText: 'text-text-primary'
+  });
 
   const backgroundStyles = getBackgroundStyles();
 
@@ -722,19 +688,20 @@ export default function MMEPage() {
       )}
       
       {/* Main content */}
-      <div className={`relative ${theme === 'glassmorphic' ? 'z-20' : 'z-10'} flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-6 min-h-screen`}>
-        {/* Header Section */}
-        <div className="mb-8">
-          <div className={`${backgroundStyles.headerBg} rounded-3xl p-8 ${backgroundStyles.headerHover} transition-all duration-300`}>
-            <h1 className={`text-2xl md:text-3xl font-bold mb-4 ${backgroundStyles.headerTitle}`}>
-              MME Equipment
-            </h1>
-            <p className={`${backgroundStyles.headerSubtitle} text-lg`}>Search and manage MME equipment</p>
-          </div>
-        </div>
+      <div className="relative z-10 app-page-container">
+        <PageHeader
+          eyebrow="Measurement & equipment"
+          title="MME Equipment"
+          description="Search, calibrate, and manage measuring and mobile equipment with live custody context."
+          icon={BeakerIcon}
+          meta={<span className="app-badge">{landingLoading ? <EpcoraSpinner size="sm" label="Loading MME register…" /> : `${recentAcquisitions.length} recent acquisitions`}</span>}
+        />
         
-        {/* Search Section */}
-        <div className={`mb-6 p-6 ${backgroundStyles.searchBg} rounded-xl shadow-lg`}>
+        <section className={`mb-6 p-5 md:p-6 ${backgroundStyles.searchBg}`} aria-label="Search MME equipment">
+          <div className="mb-5">
+            <h2 className="text-base font-semibold text-text-primary">Search the equipment register</h2>
+            <p className="mt-1 text-sm text-text-secondary">Enter at least two characters in either field to see focused results.</p>
+          </div>
           <div className="flex flex-wrap gap-4">
             <div className={`flex w-full max-w-sm items-center gap-3 rounded-xl px-3 py-2.5 ${backgroundStyles.inputBg} focus-within:ring-2 focus-within:ring-teal-400/50`}>
               <Search
@@ -768,12 +735,12 @@ export default function MMEPage() {
                 resetBulkState();
                 setShowBulkInsertModal(true);
               }}
-              className={`px-4 py-3 rounded-xl border transition-all ${backgroundStyles.inputBg}`}
+              className="app-btn-secondary ml-auto"
             >
-              Bulk Insert
+              <ArrowUpTrayIcon className="h-4 w-4" /> Bulk Insert
             </button>
           </div>
-        </div>
+        </section>
 
         {/* Search Results Section */}
         {isSearchActive && (

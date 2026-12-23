@@ -24,11 +24,19 @@ function generateAssetNumber(objectId: string): string {
   }
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const assetNumber = searchParams.get('assetNumber');
     const toolDescription = searchParams.get('toolDescription');
+    const search = searchParams.get('search')?.trim() || '';
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '100', 10) || 100));
+    const usePagination = searchParams.has('page') || searchParams.has('limit');
 
     const { db } = await connectToDatabase();
     
@@ -49,6 +57,21 @@ export async function GET(request: Request) {
       assetQuery.assetdescription = { $regex: toolDescription, $options: 'i' };
     }
 
+    if (search) {
+      const expression = escapeRegExp(search);
+      const matcher = (field: string) => ({ [field]: { $regex: expression, $options: 'i' } });
+      query.$or = [
+        'assetnumber', 'toolDescription', 'serialNumber', 'manufacturer', 'modelNumber',
+        'toolLocation', 'toolStatus', 'toolCategory', 'toolSubcategory',
+      ].map(matcher);
+      assetQuery.$and = [{
+        $or: [
+          'assetnumber', 'assetdescription', 'assetserialnumber', 'assetmanufacturer', 'assetmodel',
+          'location', 'assetstatus', 'assetcategory', 'assetsubcategory',
+        ].map(matcher),
+      }];
+    }
+
     const [assetTools, legacyTools] = await Promise.all([
       db.collection(ASSETS_COLLECTION).find(assetQuery).sort({ createdAt: -1 }).toArray(),
       db.collection('tools').find(query).sort({ createdAt: -1 }).toArray(),
@@ -60,8 +83,21 @@ export async function GET(request: Request) {
       .map((asset) => assetToTool(asset));
     const seen = new Set(mapped.map((tool) => tool.assetnumber));
     const extras = legacyTools.filter((tool) => !seen.has(String(tool.assetnumber ?? '')));
+    const records = [...mapped, ...extras];
 
-    return apiJson([...mapped, ...extras]);
+    if (!usePagination) return apiJson(records);
+
+    const skip = (page - 1) * limit;
+    const total = records.length;
+    return apiJson({
+      records: records.slice(skip, skip + limit),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
   } catch (err) {
     console.error('Failed to fetch tools:', err);
     return apiJson(

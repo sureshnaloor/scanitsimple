@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import ResponsiveTable from '@/components/ui/responsive-table';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface PPEStockDisplayProps {
   showLowStock?: boolean;
@@ -169,7 +170,7 @@ export default function PPEStockDisplay({
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="text-center py-8">Loading stock data...</div>
+            <div className="flex justify-center py-8"><EpcoraSpinner size="lg" label="Loading stock data…" /></div>
           ) : (
             <>
               <div className="mb-4">

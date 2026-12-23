@@ -5,13 +5,18 @@ import {
   SortingState,
   ColumnFiltersState
 } from '@tanstack/react-table';
-import { ArrowUpDown, Plus, Edit, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Plus, Edit, Trash2, Search, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import ResponsiveTanStackTable from '@/components/ui/responsive-tanstack-table';
 import { ToolData } from '@/types/tools';
 import AssetQRCode from '@/components/AssetQRCode';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import PageHeader from '@/app/components/PageHeader';
+import EpcoraSpinner from '@/app/components/EpcoraSpinner';
+
+const TOOL_PAGE_SIZE = 100;
+const TOOL_SEARCH_DEBOUNCE_MS = 400;
 
 export default function ToolsPage() {
   const { isAdmin } = useAccess();
@@ -20,212 +25,86 @@ export default function ToolsPage() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
+  const [appliedGlobalFilter, setAppliedGlobalFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [pagination, setPagination] = useState({ page: 1, limit: TOOL_PAGE_SIZE, total: 0, totalPages: 0 });
+  const hasLoadedToolsRef = useRef(false);
+  const toolsRequestIdRef = useRef(0);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingTool, setEditingTool] = useState<ToolData | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const particlesRef = useRef<Array<{
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    radius: number;
-  }>>([]);
-  const animationFrameRef = useRef<number>();
-
-  // Animated particle background for glassmorphic theme only (same as /mme)
-  useEffect(() => {
-    if (theme !== 'glassmorphic') {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-      return;
-    }
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
-    resizeCanvas();
-
-    particlesRef.current = [];
-    for (let i = 0; i < 50; i++) {
-      particlesRef.current.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        radius: Math.random() * 3 + 1
-      });
-    }
-
-    const animate = () => {
-      if (!ctx || !canvas || theme !== 'glassmorphic') return;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      particlesRef.current.forEach((particle, i) => {
-        particle.x += particle.vx;
-        particle.y += particle.vy;
-
-        if (particle.x < 0 || particle.x > canvas.width) particle.vx *= -1;
-        if (particle.y < 0 || particle.y > canvas.height) particle.vy *= -1;
-
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(45, 212, 191, 0.6)';
-        ctx.fill();
-
-        particlesRef.current.forEach((otherParticle, j) => {
-          if (i !== j) {
-            const dx = particle.x - otherParticle.x;
-            const dy = particle.y - otherParticle.y;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-
-            if (distance < 100) {
-              ctx.beginPath();
-              ctx.moveTo(particle.x, particle.y);
-              ctx.lineTo(otherParticle.x, otherParticle.y);
-              ctx.strokeStyle = `rgba(45, 212, 191, ${0.3 * (1 - distance / 100)})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
-        });
-      });
-
-      animationFrameRef.current = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    const handleResize = () => {
-      resizeCanvas();
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
-  }, [theme]);
-
-  // Page chrome aligned with /mme (glass + default share frosted panels on dark gradient)
-  const getBackgroundStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          textColor: 'text-white',
-          headerBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          headerHover: 'hover:bg-white/15',
-          headerTitle: 'bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-white/80',
-          searchBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          buttonAdd: 'bg-teal-500/20 backdrop-blur-md border border-teal-400/30 text-teal-300 hover:bg-teal-500/30 hover:border-teal-400/50',
-          inputBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          tableBg: 'border border-white/20 bg-white/10 backdrop-blur-lg',
-          tableHover: 'hover:bg-white/15',
-          spinnerColor: 'border-teal-400',
-          linkColor: 'text-teal-400 hover:text-teal-300',
-          cellText: 'text-white',
-          actionEdit: 'text-teal-400 hover:text-teal-300',
-          actionDelete: 'text-red-400 hover:text-red-300',
-          modalOverlay: 'bg-black/60 backdrop-blur-sm',
-          modalBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          modalTitle: 'text-white',
-          modalInput: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          modalSelect: 'bg-white/10 backdrop-blur-md border border-white/20 text-white focus:ring-teal-400',
-          modalTextarea: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          modalButtonCancel: 'bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20',
-          modalButtonSubmit: 'bg-teal-500/20 backdrop-blur-md border border-teal-400/30 text-teal-300 hover:bg-teal-500/30 hover:border-teal-400/50',
-          modalButtonDisabled: 'bg-white/5 backdrop-blur-md border border-white/10 text-white/50 cursor-not-allowed'
-        };
-      case 'light':
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-gray-50 via-blue-50 to-gray-100',
-          textColor: 'text-gray-900',
-          headerBg: 'bg-white border-2 border-blue-200 shadow-lg',
-          headerHover: 'hover:bg-blue-50',
-          headerTitle: 'bg-gradient-to-r from-blue-600 to-teal-600 bg-clip-text text-transparent',
-          headerSubtitle: 'text-gray-700',
-          searchBg: 'bg-white border-2 border-blue-200 shadow-md',
-          buttonAdd: 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-500',
-          inputBg: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          tableBg: 'border-2 border-blue-200 bg-white shadow-md',
-          tableHover: 'hover:bg-blue-50',
-          spinnerColor: 'border-blue-500',
-          linkColor: 'text-blue-600 hover:text-blue-700',
-          cellText: 'text-gray-900',
-          actionEdit: 'text-blue-600 hover:text-blue-700',
-          actionDelete: 'text-red-600 hover:text-red-700',
-          modalOverlay: 'bg-black/40 backdrop-blur-sm',
-          modalBg: 'bg-white border-2 border-blue-200 shadow-xl',
-          modalTitle: 'text-gray-900',
-          modalInput: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          modalSelect: 'bg-white border-2 border-blue-300 text-gray-900 focus:ring-blue-500',
-          modalTextarea: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500',
-          modalButtonCancel: 'bg-gray-100 border-2 border-gray-300 text-gray-700 hover:bg-gray-200',
-          modalButtonSubmit: 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-500',
-          modalButtonDisabled: 'bg-gray-100 border-2 border-gray-200 text-gray-400 cursor-not-allowed'
-        };
-      default:
-        return {
-          container: 'relative min-h-screen overflow-hidden bg-gradient-to-br from-[#1a2332] via-[#2d3748] to-[#1a2332]',
-          textColor: 'text-white',
-          headerBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          headerHover: 'hover:bg-white/15',
-          headerTitle: 'bg-gradient-to-r from-white to-teal-400 bg-clip-text text-transparent',
-          headerSubtitle: 'text-white/80',
-          searchBg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          buttonAdd: 'bg-teal-500/20 backdrop-blur-md border border-teal-400/30 text-teal-300 hover:bg-teal-500/30 hover:border-teal-400/50',
-          inputBg: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          tableBg: 'border border-white/20 bg-white/10 backdrop-blur-lg',
-          tableHover: 'hover:bg-white/15',
-          spinnerColor: 'border-teal-400',
-          linkColor: 'text-teal-400 hover:text-teal-300',
-          cellText: 'text-white',
-          actionEdit: 'text-teal-400 hover:text-teal-300',
-          actionDelete: 'text-red-400 hover:text-red-300',
-          modalOverlay: 'bg-black/70 backdrop-blur-sm',
-          modalBg: 'bg-slate-800/95 border border-slate-700 shadow-xl',
-          modalTitle: 'text-slate-100',
-          modalInput: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400 focus:border-teal-400',
-          modalSelect: 'bg-slate-800/90 border border-slate-600 text-slate-100 focus:ring-teal-400',
-          modalTextarea: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400',
-          modalButtonCancel: 'bg-slate-700/50 border border-slate-600 text-slate-200 hover:bg-slate-600',
-          modalButtonSubmit: 'bg-teal-600 hover:bg-teal-700 text-white border border-teal-500',
-          modalButtonDisabled: 'bg-slate-700/30 border border-slate-600/50 text-slate-500 cursor-not-allowed'
-        };
-    }
+  const backgroundStyles = {
+    container: 'app-page',
+    textColor: 'text-text-primary',
+    linkColor: 'font-mono text-accent-teal hover:text-accent-teal-dark',
+    cellText: 'text-text-secondary',
+    actionEdit: 'app-btn-secondary !min-h-9 !p-2',
+    actionDelete: 'app-btn-danger !min-h-9 !p-2',
+    spinnerColor: 'border-accent-teal',
   };
 
-  const backgroundStyles = getBackgroundStyles();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAppliedGlobalFilter(globalFilter.trim());
+    }, TOOL_SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [globalFilter]);
 
   useEffect(() => {
-    fetchTools();
-  }, []);
+    const controller = new AbortController();
+    void fetchTools(controller.signal);
+    return () => controller.abort();
+    // fetchTools closes over the debounced search value listed below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedGlobalFilter]);
 
-  const fetchTools = async () => {
+  const fetchTools = async (signal?: AbortSignal, page = 1, append = false) => {
+    const requestId = ++toolsRequestIdRef.current;
     try {
-      const response = await fetch('/api/tools');
+      if (append) {
+        setLoadingMore(true);
+      } else {
+        setLoadingMore(false);
+        if (hasLoadedToolsRef.current) {
+          setSearching(true);
+        } else {
+          setLoading(true);
+        }
+      }
+
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(TOOL_PAGE_SIZE),
+      });
+      if (appliedGlobalFilter) params.set('search', appliedGlobalFilter);
+
+      const response = await fetch(`/api/tools?${params.toString()}`, { signal });
       if (!response.ok) throw new Error('Failed to fetch tools');
-      const data = await response.json();
-      setData(data);
+      const result = await response.json();
+      if (requestId !== toolsRequestIdRef.current || signal?.aborted) return;
+
+      const nextRecords = (Array.isArray(result) ? result : result.records) as ToolData[];
+      setData((previous) => append ? [...previous, ...nextRecords] : nextRecords);
+      setPagination(result.pagination ?? {
+        page,
+        limit: TOOL_PAGE_SIZE,
+        total: nextRecords.length,
+        totalPages: 1,
+      });
+      hasLoadedToolsRef.current = true;
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
       console.error('Error fetching tools:', error);
     } finally {
-      setLoading(false);
+      if (requestId === toolsRequestIdRef.current && !signal?.aborted) {
+        if (append) {
+          setLoadingMore(false);
+        } else {
+          setLoading(false);
+          setSearching(false);
+        }
+      }
     }
   };
 
@@ -420,99 +299,96 @@ export default function ToolsPage() {
   ];
 
   if (loading) {
-    const styles = getBackgroundStyles();
     return (
-      <div className={`${styles.container} flex items-center justify-center`}>
-        <div className={`animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 ${styles.spinnerColor}`}></div>
-        <p className={`${styles.textColor} ml-4`}>Loading...</p>
+      <div className="app-page flex min-h-screen items-center justify-center gap-4">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-accent-teal border-t-transparent" />
+        <p className="sr-only">Loading tools…</p>
       </div>
     );
   }
 
   return (
-    <div className={backgroundStyles.container}>
-      {theme === 'glassmorphic' && (
-        <canvas ref={canvasRef} className="absolute inset-0 z-10" />
-      )}
+    <div className="app-page">
+      <div className="app-page-container">
+        <PageHeader
+          eyebrow="Inventory workspace"
+          title="Tools Management"
+          description="Keep tool records, costs, locations, and QR identification in one clear operational view."
+          icon={Wrench}
+          meta={<span className="app-badge">{data.length} of {pagination.total || data.length} {pagination.total === 1 ? 'tool' : 'tools'}</span>}
+          actions={isAdmin ? (
+            <button type="button" onClick={() => setShowAddForm(true)} className="app-btn-primary">
+              <Plus className="h-4 w-4" />
+              Add Tool
+            </button>
+          ) : undefined}
+        />
 
-      <div className={`relative ${theme === 'glassmorphic' ? 'z-20' : 'z-10'} pt-8 pb-12 px-4 sm:px-6 lg:px-8 min-h-screen`}>
-        <div className="max-w-7xl mx-auto">
-          {/* Header Section */}
-          <div className="mb-8">
-            <div className={`${backgroundStyles.headerBg} ${backgroundStyles.headerHover} rounded-3xl p-8 transition-all duration-300`}>
-              <div className="flex justify-between items-center">
-                <div>
-                  <h1 className={`text-2xl md:text-3xl font-bold mb-4 ${backgroundStyles.headerTitle}`}>
-                    Tools Management
-                  </h1>
-                  <p className={`${backgroundStyles.headerSubtitle} text-lg`}>Manage and track your tools inventory</p>
-                </div>
-                {isAdmin && (
-                  <button
-                    onClick={() => setShowAddForm(true)}
-                    className={`flex items-center gap-2 px-6 py-3 ${backgroundStyles.buttonAdd} rounded-xl font-semibold transition-all duration-300`}
-                  >
-                    <Plus className="h-5 w-5" />
-                    Add Tool
-                  </button>
-                )}
-              </div>
+        <section className="app-surface mb-6 p-4 md:p-5" aria-label="Tool filters">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Find a tool</h2>
+              <p className="mt-1 text-xs text-text-muted">Search the full inventory by ID, description, serial, or location.</p>
             </div>
-          </div>
-
-          {/* Search Section */}
-          <div className={`mb-6 p-6 ${backgroundStyles.searchBg} rounded-xl shadow-lg`}>
-            <input
-              type="text"
-              value={globalFilter ?? ''}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              placeholder="Search tools..."
-              className={`w-full max-w-sm px-4 py-3 rounded-xl ${backgroundStyles.inputBg} focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
-            />
-          </div>
-
-          {/* Table Section */}
-          <div className={`rounded-xl ${backgroundStyles.tableBg} shadow-xl overflow-hidden`}>
-            <div className={theme === 'default' ? 'dark' : undefined}>
-              <ResponsiveTanStackTable
-                data={data}
-                columns={columns}
-                sorting={sorting}
-                setSorting={setSorting}
-                columnFilters={columnFilters}
-                setColumnFilters={setColumnFilters}
-                globalFilter={globalFilter}
-                setGlobalFilter={setGlobalFilter}
-                getRowId={(row) => row._id || row.assetnumber}
-                variant={
-                  theme === 'light'
-                    ? 'light'
-                    : theme === 'glassmorphic'
-                      ? 'glassmorphic'
-                      : 'default'
-                }
+            <label className="app-control flex w-full items-center gap-2 px-3.5 sm:max-w-sm">
+              <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
+              <span className="sr-only">Search tools</span>
+              <input
+                type="search"
+                value={globalFilter ?? ''}
+                onChange={(e) => setGlobalFilter(e.target.value)}
+                placeholder="ID, description, serial, location…"
+                className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-text-primary outline-none placeholder:text-text-muted"
               />
-            </div>
+            </label>
           </div>
-        </div>
+        </section>
+
+        <section className={`app-surface overflow-hidden transition-opacity ${searching ? 'opacity-70' : ''}`} aria-label="Tools inventory">
+          <ResponsiveTanStackTable
+            data={data}
+            columns={columns}
+            sorting={sorting}
+            setSorting={setSorting}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
+            globalFilter={appliedGlobalFilter}
+            setGlobalFilter={setGlobalFilter}
+            getRowId={(row) => row._id || row.assetnumber}
+            variant={theme === 'light' ? 'light' : theme === 'glassmorphic' ? 'glassmorphic' : 'default'}
+          />
+          {data.length > 0 && (
+            <div className="flex flex-col gap-3 border-t border-primary-light px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-text-muted">
+                Showing {data.length} of {pagination.total || data.length} tools
+              </p>
+              {pagination.page < pagination.totalPages && (
+                <button
+                  type="button"
+                  onClick={() => void fetchTools(undefined, pagination.page + 1, true)}
+                  disabled={loadingMore || searching}
+                  className="app-btn-secondary min-w-28"
+                >
+                  {loadingMore ? <EpcoraSpinner size="sm" label="Loading more tools…" /> : 'More'}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Add Tool Form Modal */}
       {showAddForm && (
         <AddToolForm
           onClose={() => setShowAddForm(false)}
           onSubmit={handleAddTool}
-          theme={theme}
         />
       )}
 
-      {/* Edit Tool Form Modal */}
       {editingTool && (
         <EditToolForm
           tool={editingTool}
           onClose={() => setEditingTool(null)}
           onSubmit={(toolData) => handleEditTool(editingTool.assetnumber, toolData)}
-          theme={theme}
         />
       )}
     </div>
@@ -520,52 +396,19 @@ export default function ToolsPage() {
 }
 
 // Add Tool Form Component
-function AddToolForm({ onClose, onSubmit, theme }: { onClose: () => void; onSubmit: (data: Partial<ToolData>) => void; theme?: string }) {
-  const getModalStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          overlay: 'bg-black/60 backdrop-blur-sm',
-          bg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          title: 'text-white',
-          input: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          select: 'bg-white/10 backdrop-blur-md border border-white/20 text-white focus:ring-teal-400',
-          textarea: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          buttonCancel: 'bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20',
-          buttonSubmit: 'bg-teal-500/20 backdrop-blur-md border border-teal-400/30 text-teal-300 hover:bg-teal-500/30 hover:border-teal-400/50',
-          buttonDisabled: 'bg-white/5 backdrop-blur-md border border-white/10 text-white/50 cursor-not-allowed',
-          label: 'text-white'
-        };
-      case 'light':
-        return {
-          overlay: 'bg-black/40 backdrop-blur-sm',
-          bg: 'bg-white border-2 border-blue-200 shadow-xl',
-          title: 'text-gray-900',
-          input: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          select: 'bg-white border-2 border-blue-300 text-gray-900 focus:ring-blue-500',
-          textarea: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500',
-          buttonCancel: 'bg-gray-100 border-2 border-gray-300 text-gray-700 hover:bg-gray-200',
-          buttonSubmit: 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-500',
-          buttonDisabled: 'bg-gray-100 border-2 border-gray-200 text-gray-400 cursor-not-allowed',
-          label: 'text-gray-700'
-        };
-      default:
-        return {
-          overlay: 'bg-black/70 backdrop-blur-sm',
-          bg: 'bg-slate-800/95 border border-slate-700 shadow-xl',
-          title: 'text-slate-100',
-          input: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400 focus:border-teal-400',
-          select: 'bg-slate-800/90 border border-slate-600 text-slate-100 focus:ring-teal-400',
-          textarea: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400',
-          buttonCancel: 'bg-slate-700/50 border border-slate-600 text-slate-200 hover:bg-slate-600',
-          buttonSubmit: 'bg-teal-600 hover:bg-teal-700 text-white border border-teal-500',
-          buttonDisabled: 'bg-slate-700/30 border border-slate-600/50 text-slate-500 cursor-not-allowed',
-          label: 'text-slate-200'
-        };
-    }
+function AddToolForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (data: Partial<ToolData>) => void }) {
+  const modalStyles = {
+    overlay: 'bg-slate-950/55 backdrop-blur-[3px]',
+    bg: 'app-surface',
+    title: 'text-text-primary',
+    input: 'app-control',
+    select: 'app-control',
+    textarea: 'app-control',
+    buttonCancel: 'app-btn-secondary',
+    buttonSubmit: 'app-btn-primary',
+    buttonDisabled: 'app-control cursor-not-allowed opacity-60',
+    label: 'text-text-secondary'
   };
-
-  const modalStyles = getModalStyles();
   const [formData, setFormData] = useState<Partial<ToolData>>({
     toolDescription: '',
     serialNumber: '',
@@ -775,55 +618,21 @@ function AddToolForm({ onClose, onSubmit, theme }: { onClose: () => void; onSubm
 }
 
 // Edit Tool Form Component
-function EditToolForm({ tool, onClose, onSubmit, theme }: { tool: ToolData; onClose: () => void; onSubmit: (data: Partial<ToolData>) => void; theme?: string }) {
+function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: () => void; onSubmit: (data: Partial<ToolData>) => void }) {
   const [formData, setFormData] = useState<Partial<ToolData>>(tool);
 
-  const getModalStyles = () => {
-    switch (theme) {
-      case 'glassmorphic':
-        return {
-          overlay: 'bg-black/60 backdrop-blur-sm',
-          bg: 'bg-white/10 backdrop-blur-lg border border-white/20',
-          title: 'text-white',
-          input: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          select: 'bg-white/10 backdrop-blur-md border border-white/20 text-white focus:ring-teal-400',
-          textarea: 'bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-white/70 focus:ring-teal-400',
-          buttonCancel: 'bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20',
-          buttonSubmit: 'bg-teal-500/20 backdrop-blur-md border border-teal-400/30 text-teal-300 hover:bg-teal-500/30 hover:border-teal-400/50',
-          buttonDisabled: 'bg-white/5 backdrop-blur-md border border-white/10 text-white/50 cursor-not-allowed',
-          label: 'text-white'
-        };
-      case 'light':
-        return {
-          overlay: 'bg-black/40 backdrop-blur-sm',
-          bg: 'bg-white border-2 border-blue-200 shadow-xl',
-          title: 'text-gray-900',
-          input: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500',
-          select: 'bg-white border-2 border-blue-300 text-gray-900 focus:ring-blue-500',
-          textarea: 'bg-white border-2 border-blue-300 text-gray-900 placeholder-gray-500 focus:ring-blue-500',
-          buttonCancel: 'bg-gray-100 border-2 border-gray-300 text-gray-700 hover:bg-gray-200',
-          buttonSubmit: 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-blue-500',
-          buttonDisabled: 'bg-gray-100 border-2 border-gray-200 text-gray-400 cursor-not-allowed',
-          label: 'text-gray-700'
-        };
-      default:
-        return {
-          overlay: 'bg-black/70 backdrop-blur-sm',
-          bg: 'bg-slate-800/95 border border-slate-700 shadow-xl',
-          title: 'text-slate-100',
-          input: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400 focus:border-teal-400',
-          select: 'bg-slate-800/90 border border-slate-600 text-slate-100 focus:ring-teal-400',
-          textarea: 'bg-slate-800/90 border border-slate-600 text-slate-100 placeholder-slate-400 focus:ring-teal-400',
-          buttonCancel: 'bg-slate-700/50 border border-slate-600 text-slate-200 hover:bg-slate-600',
-          buttonSubmit: 'bg-teal-600 hover:bg-teal-700 text-white border border-teal-500',
-          buttonDisabled: 'bg-slate-700/30 border border-slate-600/50 text-slate-500 cursor-not-allowed',
-          label: 'text-slate-200'
-        };
-    }
+  const modalStyles = {
+    overlay: 'bg-slate-950/55 backdrop-blur-[3px]',
+    bg: 'app-surface',
+    title: 'text-text-primary',
+    input: 'app-control',
+    select: 'app-control',
+    textarea: 'app-control',
+    buttonCancel: 'app-btn-secondary',
+    buttonSubmit: 'app-btn-primary',
+    buttonDisabled: 'app-control cursor-not-allowed opacity-60',
+    label: 'text-text-secondary'
   };
-
-  const modalStyles = getModalStyles();
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSubmit(formData);
