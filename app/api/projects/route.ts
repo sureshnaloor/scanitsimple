@@ -1,12 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import { connectToDatabase } from '@/lib/mongodb';
-import { NextResponse, NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import { ObjectId, type Db } from 'mongodb';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { ensureLocationCitySeeds } from '@/lib/locationCitySeeds';
 import { apiJson } from '@/lib/api-response';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 function normalizeName(value: unknown) {
   return String(value ?? '').trim();
@@ -97,6 +98,15 @@ export async function POST(request: NextRequest) {
     const city = normalizeName(locationCity);
 
     const { db } = await connectToDatabase();
+
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'project',
+      body && typeof body === 'object' ? body : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ error: mandatoryFieldError }, { status: 400 });
+    }
 
     if (city) {
       if (!(await isDepartmentLocationCityAllowed(db, city))) {

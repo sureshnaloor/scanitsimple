@@ -1,17 +1,15 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { Pencil, Trash2, UserX, Plus, Upload, Download, Search, Filter } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Pencil, Trash2, Plus, Upload, Download, Search } from 'lucide-react';
 import { NonUser, NonUserFormData, NonUserCategory } from '@/types/non-user';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import ResponsiveTable from '@/components/ui/responsive-table';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
-import { useAccess } from '@/lib/use-access';
-import * as XLSX from 'xlsx';
 import ThemedPageShell from '@/app/components/ThemedPageShell';
 import { AdminGate } from '@/components/access/AdminGate';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
+import { FormField } from '@/components/ui/form-field';
+import { useFormFieldRules } from '@/lib/use-form-field-rules';
+import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
 
 const CATEGORIES: NonUserCategory[] = [
   'Visitor',
@@ -32,7 +30,6 @@ export default function NonUserManagementPage() {
 function NonUserManagementContent() {
   const { theme } = useAppTheme();
   const isLight = theme === 'light';
-  const { isAdmin } = useAccess();
 
   const [nonUsers, setNonUsers] = useState<NonUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,11 +47,24 @@ function NonUserManagementContent() {
     address: '',
     phone: '',
     email: '',
-    category: 'Visitor',
+    category: '',
     active: 'Y',
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('non-user');
+
+  const isFieldRequired = (key: keyof NonUserFormData): boolean => {
+    if (key === 'fullName') return true;
+    return !editingItem && isRuleRequired(key);
+  };
+
+  const ph = (key: keyof NonUserFormData, optionalText: string, requiredText?: string): string => {
+    if (!isFieldRequired(key)) return optionalText;
+    if (requiredText) return requiredText;
+    const lowered = optionalText.charAt(0).toLowerCase() + optionalText.slice(1);
+    return `Required — ${lowered}`;
+  };
 
   // Bulk Upload State
   const [bulkFile, setBulkFile] = useState<File | null>(null);
@@ -89,6 +99,15 @@ function NonUserManagementContent() {
       setFormError('Full name is required');
       return;
     }
+    if (!editingItem) {
+      const missing = getMissingFields(formData as unknown as Record<string, unknown>);
+      if (missing.length > 0) {
+        setFormError(
+          `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
+        );
+        return;
+      }
+    }
 
     try {
       setIsSubmitting(true);
@@ -115,7 +134,7 @@ function NonUserManagementContent() {
         address: '',
         phone: '',
         email: '',
-        category: 'Visitor',
+        category: '',
         active: 'Y',
       });
       setEditingItem(null);
@@ -154,7 +173,7 @@ function NonUserManagementContent() {
         return;
       }
       fetchNonUsers();
-    } catch (err) {
+    } catch {
       alert('Error deleting record');
     }
   };
@@ -172,7 +191,7 @@ function NonUserManagementContent() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch (e) {
+    } catch {
       alert('Failed to download template');
     }
   };
@@ -264,7 +283,7 @@ function NonUserManagementContent() {
                     address: '',
                     phone: '',
                     email: '',
-                    category: 'Visitor',
+                    category: '',
                     active: 'Y',
                   });
                 }
@@ -435,182 +454,157 @@ function NonUserManagementContent() {
 
         {/* Tab Content: CREATE / EDIT FORM */}
         {activeTab === 'create' && (
-          <div
-            className={`p-6 rounded-xl border max-w-3xl ${
-              isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-slate-900/80 border-slate-800'
-            }`}
-          >
-            <h3 className="text-lg font-semibold text-cyan-400 mb-4">
-              {editingItem ? 'Edit Non-User Record' : 'Create Non-User Record'}
-            </h3>
+          <div className="app-surface p-6 max-w-3xl">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold text-accent-teal">
+                {editingItem ? 'Edit Non-User Record' : 'Create Non-User Record'}
+              </h3>
+              <FormMandatoryFieldsButton formKey="non-user" />
+            </div>
 
             {formError && (
-              <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+              <div
+                role="alert"
+                className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-sm font-medium"
+              >
                 {formError}
               </div>
             )}
 
-            <form onSubmit={handleCreateOrUpdate} className="space-y-4">
+            <form onSubmit={handleCreateOrUpdate} noValidate={!editingItem} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Full Name <span className="text-rose-500">*</span>
-                  </label>
+                <FormField label="Full Name" htmlFor="nu-fullname" required>
                   <input
+                    id="nu-fullname"
                     type="text"
                     required
                     value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    placeholder="e.g. John Smith"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    onChange={(e) => {
+                      setFormError(null);
+                      setFormData({ ...formData, fullName: e.target.value });
+                    }}
+                    placeholder="Required — enter full name"
+                    autoComplete="name"
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Category
-                  </label>
+                <FormField label="Category" htmlFor="nu-category" required={isFieldRequired('category')}>
                   <select
+                    id="nu-category"
                     value={formData.category}
+                    required={isFieldRequired('category')}
+                    data-required={isFieldRequired('category') ? 'true' : undefined}
+                    data-empty={!formData.category ? 'true' : undefined}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value as NonUserCategory })}
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   >
+                    <option value="">
+                      {isFieldRequired('category') ? 'Required — select category...' : 'Select category...'}
+                    </option>
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}
                       </option>
                     ))}
                   </select>
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    National ID / Iqama
-                  </label>
+                <FormField label="National ID / Iqama" htmlFor="nu-national-id" required={isFieldRequired('nationalId')}>
                   <input
+                    id="nu-national-id"
                     type="text"
+                    required={isFieldRequired('nationalId')}
                     value={formData.nationalId}
                     onChange={(e) => setFormData({ ...formData, nationalId: e.target.value })}
-                    placeholder="e.g. 1098765432"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    placeholder={ph('nationalId', 'e.g. 1098765432', 'Required — enter National ID / Iqama')}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Company Serial Number
-                  </label>
+                <FormField label="Company Serial Number" htmlFor="nu-serial" required={isFieldRequired('serialNumber')}>
                   <input
+                    id="nu-serial"
                     type="text"
+                    required={isFieldRequired('serialNumber')}
                     value={formData.serialNumber}
                     onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
-                    placeholder="e.g. SN-99482"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    placeholder={ph('serialNumber', 'e.g. SN-99482', 'Required — enter company serial number')}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Passport Number
-                  </label>
+                <FormField label="Passport Number" htmlFor="nu-passport" required={isFieldRequired('passportNumber')}>
                   <input
+                    id="nu-passport"
                     type="text"
+                    required={isFieldRequired('passportNumber')}
                     value={formData.passportNumber}
                     onChange={(e) => setFormData({ ...formData, passportNumber: e.target.value })}
-                    placeholder="e.g. N9876543"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    placeholder={ph('passportNumber', 'e.g. N9876543', 'Required — enter passport number')}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Phone Number
-                  </label>
+                <FormField label="Phone Number" htmlFor="nu-phone" required={isFieldRequired('phone')}>
                   <input
-                    type="text"
+                    id="nu-phone"
+                    type="tel"
+                    required={isFieldRequired('phone')}
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="e.g. +966551234567"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    placeholder={ph('phone', 'e.g. +966 55 123 4567', 'Required — enter phone number')}
+                    autoComplete="tel"
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Email Address
-                  </label>
+                <FormField label="Email Address" htmlFor="nu-email" required={isFieldRequired('email')}>
                   <input
+                    id="nu-email"
                     type="email"
+                    required={isFieldRequired('email')}
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="e.g. user@external-firm.com"
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    placeholder={ph('email', 'e.g. user@external-firm.com', 'Required — enter email address')}
+                    autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                    Status
-                  </label>
+                <FormField label="Status" htmlFor="nu-status">
                   <select
+                    id="nu-status"
                     value={formData.active}
                     onChange={(e) => setFormData({ ...formData, active: e.target.value as 'Y' | 'N' })}
-                    className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                      isLight
-                        ? 'bg-white border-slate-300 text-slate-900'
-                        : 'bg-slate-950 border-slate-700 text-slate-100'
-                    }`}
+                    className="app-control w-full px-3.5 py-2 text-sm"
                   >
                     <option value="Y">Active</option>
                     <option value="N">Inactive</option>
                   </select>
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-                  Address & Details
-                </label>
+              <FormField label="Address & Details" htmlFor="nu-address" required={isFieldRequired('address')}>
                 <textarea
+                  id="nu-address"
                   rows={2}
+                  required={isFieldRequired('address')}
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="Full physical address, firm name, or notes..."
-                  className={`w-full px-3 py-2 text-sm rounded-lg border transition-colors ${
-                    isLight
-                      ? 'bg-white border-slate-300 text-slate-900'
-                      : 'bg-slate-950 border-slate-700 text-slate-100'
-                  }`}
+                  placeholder={ph('address', 'Full physical address, firm name, or notes...', 'Required — enter address & details')}
+                  className="app-control w-full px-3.5 py-2 text-sm"
                 />
-              </div>
+              </FormField>
 
               <div className="flex justify-end gap-3 pt-4">
                 <button

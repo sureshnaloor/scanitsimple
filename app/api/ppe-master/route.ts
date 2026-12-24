@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { PPEMaster, PPEMasterInsert, PPETransactionInsert, PPEStockBalanceInsert, PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 // GET - Fetch all PPE master records
 export async function GET(request: NextRequest) {
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
     const collection = db.collection('ppe-master');
 
     // Build query
-    let query: any = {};
+    const query: any = {};
     if (search) {
       query.$or = [
         { ppeName: { $regex: search, $options: 'i' } },
@@ -108,6 +109,14 @@ export async function POST(request: NextRequest) {
     }
 
     const { client, db } = await connectToDatabase();
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'ppe',
+      body && typeof body === 'object' ? body : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
+    }
     const collection = db.collection('ppe-master');
 
     // Check if PPE ID already exists
@@ -138,7 +147,7 @@ export async function POST(request: NextRequest) {
     try {
       await dbSession.withTransaction(async () => {
         // Insert PPE master record
-        const result = await collection.insertOne(newPPE, { session: dbSession });
+        await collection.insertOne(newPPE, { session: dbSession });
         
         // Create initial stock transaction
         const transactionCollection = db.collection('ppe-transactions');

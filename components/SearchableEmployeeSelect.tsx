@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 
 interface SearchableEmployeeSelectProps {
+  id?: string;
   value: string;
   /** When editing, pass the stored name so the control can show "empno - name" before search. */
   initialEmpName?: string;
@@ -18,6 +19,7 @@ interface SearchableEmployeeSelectProps {
 }
 
 export default function SearchableEmployeeSelect({
+  id,
   value,
   initialEmpName,
   onChange,
@@ -157,7 +159,7 @@ export default function SearchableEmployeeSelect({
   };
 
   // Handle input blur
-  const handleInputBlur = (e: React.FocusEvent) => {
+  const handleInputBlur = () => {
     // Delay closing to allow click on dropdown items
     setTimeout(() => {
       if (!dropdownRef.current?.contains(document.activeElement)) {
@@ -194,6 +196,7 @@ export default function SearchableEmployeeSelect({
     <div className="relative" ref={dropdownRef}>
       <div className="relative">
         <Input
+          id={id}
           ref={inputRef}
           type="text"
           value={searchTerm}
@@ -202,9 +205,10 @@ export default function SearchableEmployeeSelect({
           onBlur={handleInputBlur}
           placeholder={placeholder}
           required={required}
+          data-required={required ? 'true' : undefined}
           disabled={disabled}
           className={cn(
-            'pr-20',
+            'app-control pr-20',
             inputStyles
           )}
         />

@@ -14,6 +14,9 @@ import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
 import PageHeader from '@/app/components/PageHeader';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
+import { FormField } from '@/components/ui/form-field';
+import { useFormFieldRules } from '@/lib/use-form-field-rules';
+import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
 
 const TOOL_PAGE_SIZE = 100;
 const TOOL_SEARCH_DEBOUNCE_MS = 400;
@@ -108,7 +111,7 @@ export default function ToolsPage() {
     }
   };
 
-  const handleAddTool = async (toolData: Partial<ToolData>) => {
+  const handleAddTool = async (toolData: Partial<ToolData>): Promise<string | null> => {
     try {
       const response = await fetch('/api/tools', {
         method: 'POST',
@@ -118,12 +121,17 @@ export default function ToolsPage() {
         body: JSON.stringify(toolData),
       });
 
-      if (!response.ok) throw new Error('Failed to add tool');
-      
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return result?.error || 'Failed to add tool';
+      }
+
       await fetchTools();
       setShowAddForm(false);
+      return null;
     } catch (error) {
       console.error('Error adding tool:', error);
+      return error instanceof Error ? error.message : 'Failed to add tool';
     }
   };
 
@@ -396,7 +404,13 @@ export default function ToolsPage() {
 }
 
 // Add Tool Form Component
-function AddToolForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (data: Partial<ToolData>) => void }) {
+function AddToolForm({
+  onClose,
+  onSubmit,
+}: {
+  onClose: () => void;
+  onSubmit: (data: Partial<ToolData>) => Promise<string | null>;
+}) {
   const modalStyles = {
     overlay: 'bg-slate-950/55 backdrop-blur-[3px]',
     bg: 'app-surface',
@@ -407,194 +421,264 @@ function AddToolForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (da
     buttonCancel: 'app-btn-secondary',
     buttonSubmit: 'app-btn-primary',
     buttonDisabled: 'app-control cursor-not-allowed opacity-60',
-    label: 'text-text-secondary'
   };
+  const { isRequired, getMissingFields } = useFormFieldRules('tool');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<Partial<ToolData>>({
     toolDescription: '',
     serialNumber: '',
     manufacturer: '',
     modelNumber: '',
-    toolCost: 0,
+    toolCost: undefined,
     purchasedDate: new Date(),
     purchasePONumber: '',
     purchaseSupplier: '',
     toolCategory: '',
     toolSubcategory: '',
-    toolStatus: 'Available',
-    toolLocation: 'Warehouse',
-    toolCondition: 'Good',
+    toolStatus: '',
+    toolLocation: '',
+    toolCondition: '',
     toolNotes: '',
     accessories: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const ph = (key: string, optionalText: string, requiredText?: string) => {
+    if (!isRequired(key)) return optionalText;
+    if (requiredText) return requiredText;
+    const lowered = optionalText.charAt(0).toLowerCase() + optionalText.slice(1);
+    return `Required — ${lowered}`;
+  };
+
+  const selectPrompt = (key: string, label: string) =>
+    isRequired(key) ? `Required — select ${label}...` : `Select ${label}...`;
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    setFormError(null);
+    const missing = getMissingFields(formData as unknown as Record<string, unknown>);
+    if (missing.length > 0) {
+      setFormError(
+        `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
+      );
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const errorMessage = await onSubmit(formData);
+      if (errorMessage) {
+        setFormError(errorMessage);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className={`fixed inset-0 ${modalStyles.overlay} flex items-center justify-center z-50 p-4`}>
-      <div className={`${modalStyles.bg} rounded-3xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl`}>
-        <h2 className={`text-2xl font-bold mb-6 ${modalStyles.title}`}>Add New Tool</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-tool-title"
+        className={`${modalStyles.bg} rounded-3xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl`}
+      >
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="add-tool-title" className={`text-2xl font-bold ${modalStyles.title}`}>Add New Tool</h2>
+          <FormMandatoryFieldsButton formKey="tool" />
+        </div>
+        {formError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300"
+          >
+            {formError}
+          </div>
+        )}
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Description *
-              </label>
+            <FormField label="Tool Description" htmlFor="add-tool-description" required>
               <input
+                id="add-tool-description"
                 type="text"
                 required
-                value={formData.toolDescription}
-                onChange={(e) => setFormData({ ...formData, toolDescription: e.target.value })}
+                placeholder="Required — enter tool description"
+                value={formData.toolDescription ?? ''}
+                onChange={(e) => {
+                  setFormError(null);
+                  setFormData({ ...formData, toolDescription: e.target.value });
+                }}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Serial Number
-              </label>
+            </FormField>
+            <FormField label="Serial Number" htmlFor="add-tool-serial" required={isRequired('serialNumber')}>
               <input
+                id="add-tool-serial"
                 type="text"
-                value={formData.serialNumber}
+                required={isRequired('serialNumber')}
+                placeholder={ph('serialNumber', 'e.g. SN-2026-0014', 'Required — enter serial number')}
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.serialNumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Manufacturer
-              </label>
+            </FormField>
+            <FormField label="Manufacturer" htmlFor="add-tool-manufacturer" required={isRequired('manufacturer')}>
               <input
+                id="add-tool-manufacturer"
                 type="text"
-                value={formData.manufacturer}
+                required={isRequired('manufacturer')}
+                placeholder={ph('manufacturer', 'e.g. Bosch, Makita, Hilti', 'Required — enter manufacturer')}
+                value={formData.manufacturer ?? ''}
                 onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Model Number
-              </label>
+            </FormField>
+            <FormField label="Model Number" htmlFor="add-tool-model" required={isRequired('modelNumber')}>
               <input
+                id="add-tool-model"
                 type="text"
-                value={formData.modelNumber}
+                required={isRequired('modelNumber')}
+                placeholder={ph('modelNumber', 'e.g. GBH 2-26 DRE', 'Required — enter model number')}
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.modelNumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, modelNumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Cost
-              </label>
+            </FormField>
+            <FormField label="Tool Cost (SAR)" htmlFor="add-tool-cost" required={isRequired('toolCost')}>
               <input
+                id="add-tool-cost"
                 type="number"
                 step="0.01"
-                value={formData.toolCost}
-                onChange={(e) => setFormData({ ...formData, toolCost: parseFloat(e.target.value) || 0 })}
+                min="0"
+                required={isRequired('toolCost')}
+                placeholder={ph('toolCost', 'e.g. 450.00', 'Required — enter tool cost')}
+                value={formData.toolCost ?? ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    toolCost: e.target.value === '' ? undefined : parseFloat(e.target.value),
+                  })
+                }
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase Date
-              </label>
+            </FormField>
+            <FormField label="Purchase Date" htmlFor="add-tool-purchase-date" required={isRequired('purchasedDate')}>
               <input
+                id="add-tool-purchase-date"
                 type="date"
+                required={isRequired('purchasedDate')}
+                data-required={isRequired('purchasedDate') ? 'true' : undefined}
+                data-empty={!formData.purchasedDate ? 'true' : undefined}
                 value={formData.purchasedDate ? (formData.purchasedDate instanceof Date ? formData.purchasedDate.toISOString().split('T')[0] : formData.purchasedDate) : ''}
-                onChange={(e) => setFormData({ ...formData, purchasedDate: new Date(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    purchasedDate: e.target.value ? new Date(e.target.value) : undefined,
+                  })
+                }
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase PO Number
-              </label>
+            </FormField>
+            <FormField label="Purchase PO Number" htmlFor="add-tool-po" required={isRequired('purchasePONumber')}>
               <input
+                id="add-tool-po"
                 type="text"
-                value={formData.purchasePONumber}
+                required={isRequired('purchasePONumber')}
+                placeholder={ph('purchasePONumber', 'e.g. PO-2026-0142', 'Required — enter PO number')}
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.purchasePONumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, purchasePONumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase Supplier
-              </label>
+            </FormField>
+            <FormField label="Purchase Supplier" htmlFor="add-tool-supplier" required={isRequired('purchaseSupplier')}>
               <input
+                id="add-tool-supplier"
                 type="text"
-                value={formData.purchaseSupplier}
+                required={isRequired('purchaseSupplier')}
+                placeholder={ph('purchaseSupplier', 'Enter supplier name')}
+                value={formData.purchaseSupplier ?? ''}
                 onChange={(e) => setFormData({ ...formData, purchaseSupplier: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Status
-              </label>
+            </FormField>
+            <FormField label="Tool Status" htmlFor="add-tool-status" required={isRequired('toolStatus')}>
               <select
-                value={formData.toolStatus}
+                id="add-tool-status"
+                required={isRequired('toolStatus')}
+                data-required={isRequired('toolStatus') ? 'true' : undefined}
+                value={formData.toolStatus ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolStatus: e.target.value })}
+                data-empty={!formData.toolStatus ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">{selectPrompt('toolStatus', 'tool status')}</option>
                 <option value="Available">Available</option>
                 <option value="In Use">In Use</option>
                 <option value="Maintenance">Maintenance</option>
                 <option value="Retired">Retired</option>
               </select>
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Location
-              </label>
+            </FormField>
+            <FormField label="Tool Location" htmlFor="add-tool-location" required={isRequired('toolLocation')}>
               <select
-                value={formData.toolLocation}
+                id="add-tool-location"
+                required={isRequired('toolLocation')}
+                data-required={isRequired('toolLocation') ? 'true' : undefined}
+                value={formData.toolLocation ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolLocation: e.target.value })}
+                data-empty={!formData.toolLocation ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">{selectPrompt('toolLocation', 'tool location')}</option>
                 <option value="Warehouse">Warehouse</option>
                 <option value="Project Site">Project Site</option>
                 <option value="Maintenance">Maintenance</option>
               </select>
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Condition
-              </label>
+            </FormField>
+            <FormField label="Tool Condition" htmlFor="add-tool-condition" required={isRequired('toolCondition')}>
               <select
-                value={formData.toolCondition}
+                id="add-tool-condition"
+                required={isRequired('toolCondition')}
+                data-required={isRequired('toolCondition') ? 'true' : undefined}
+                value={formData.toolCondition ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolCondition: e.target.value })}
+                data-empty={!formData.toolCondition ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">{selectPrompt('toolCondition', 'tool condition')}</option>
                 <option value="Excellent">Excellent</option>
                 <option value="Good">Good</option>
                 <option value="Fair">Fair</option>
                 <option value="Poor">Poor</option>
                 <option value="Damaged">Damaged</option>
               </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Accessories
-              </label>
+            </FormField>
+            <FormField label="Accessories" htmlFor="add-tool-accessories" required={isRequired('accessories')} className="md:col-span-2">
               <input
+                id="add-tool-accessories"
                 type="text"
-                value={formData.accessories}
+                required={isRequired('accessories')}
+                placeholder={ph('accessories', 'e.g. Carry case, 2x battery packs, charger', 'Required — enter included accessories')}
+                value={formData.accessories ?? ''}
                 onChange={(e) => setFormData({ ...formData, accessories: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div className="md:col-span-2">
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Notes
-              </label>
+            </FormField>
+            <FormField label="Notes" htmlFor="add-tool-notes" required={isRequired('toolNotes')} className="md:col-span-2">
               <textarea
-                value={formData.toolNotes}
+                id="add-tool-notes"
+                required={isRequired('toolNotes')}
+                placeholder={ph('toolNotes', 'Additional notes, calibration details, or remarks...', 'Required — enter tool notes')}
+                value={formData.toolNotes ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolNotes: e.target.value })}
                 rows={3}
                 className={`w-full px-4 py-2 ${modalStyles.textarea} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
+            </FormField>
           </div>
           <div className="flex justify-end gap-4 pt-6">
             <button
@@ -606,9 +690,10 @@ function AddToolForm({ onClose, onSubmit }: { onClose: () => void; onSubmit: (da
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className={`px-6 py-3 ${modalStyles.buttonSubmit} rounded-xl font-semibold transition-all duration-300`}
             >
-              Add Tool
+              {submitting ? 'Adding…' : 'Add Tool'}
             </button>
           </div>
         </form>
@@ -631,7 +716,6 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
     buttonCancel: 'app-btn-secondary',
     buttonSubmit: 'app-btn-primary',
     buttonDisabled: 'app-control cursor-not-allowed opacity-60',
-    label: 'text-text-secondary'
   };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -640,178 +724,187 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
 
   return (
     <div className={`fixed inset-0 ${modalStyles.overlay} flex items-center justify-center z-50 p-4`}>
-      <div className={`${modalStyles.bg} rounded-3xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl`}>
-        <h2 className={`text-2xl font-bold mb-6 ${modalStyles.title}`}>Edit Tool</h2>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-tool-title"
+        className={`${modalStyles.bg} rounded-3xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl`}
+      >
+        <h2 id="edit-tool-title" className={`text-2xl font-bold mb-6 ${modalStyles.title}`}>Edit Tool</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool ID
-              </label>
+            <FormField label="Tool ID" htmlFor="edit-tool-id">
               <input
+                id="edit-tool-id"
                 type="text"
-                value={formData.assetnumber}
+                value={formData.assetnumber ?? ''}
                 disabled
                 className={`w-full px-4 py-2 ${modalStyles.buttonDisabled} rounded-xl`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Description *
-              </label>
+            </FormField>
+            <FormField label="Tool Description" htmlFor="edit-tool-description" required>
               <input
+                id="edit-tool-description"
                 type="text"
                 required
-                value={formData.toolDescription}
+                placeholder="Required — enter tool description"
+                value={formData.toolDescription ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolDescription: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Serial Number
-              </label>
+            </FormField>
+            <FormField label="Serial Number" htmlFor="edit-tool-serial">
               <input
+                id="edit-tool-serial"
                 type="text"
-                value={formData.serialNumber}
+                placeholder="e.g. SN-2026-0014"
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.serialNumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Manufacturer
-              </label>
+            </FormField>
+            <FormField label="Manufacturer" htmlFor="edit-tool-manufacturer">
               <input
+                id="edit-tool-manufacturer"
                 type="text"
-                value={formData.manufacturer}
+                placeholder="e.g. Bosch, Makita, Hilti"
+                value={formData.manufacturer ?? ''}
                 onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Model Number
-              </label>
+            </FormField>
+            <FormField label="Model Number" htmlFor="edit-tool-model">
               <input
+                id="edit-tool-model"
                 type="text"
-                value={formData.modelNumber}
+                placeholder="e.g. GBH 2-26 DRE"
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.modelNumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, modelNumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Cost
-              </label>
+            </FormField>
+            <FormField label="Tool Cost (SAR)" htmlFor="edit-tool-cost">
               <input
+                id="edit-tool-cost"
                 type="number"
                 step="0.01"
-                value={formData.toolCost}
-                onChange={(e) => setFormData({ ...formData, toolCost: parseFloat(e.target.value) || 0 })}
+                min="0"
+                placeholder="e.g. 450.00"
+                value={formData.toolCost ?? ''}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    toolCost: e.target.value === '' ? undefined : parseFloat(e.target.value),
+                  })
+                }
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase Date
-              </label>
+            </FormField>
+            <FormField label="Purchase Date" htmlFor="edit-tool-purchase-date">
               <input
+                id="edit-tool-purchase-date"
                 type="date"
                 value={formData.purchasedDate ? new Date(formData.purchasedDate).toISOString().split('T')[0] : ''}
-                onChange={(e) => setFormData({ ...formData, purchasedDate: new Date(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    purchasedDate: e.target.value ? new Date(e.target.value) : undefined,
+                  })
+                }
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase PO Number
-              </label>
+            </FormField>
+            <FormField label="Purchase PO Number" htmlFor="edit-tool-po">
               <input
+                id="edit-tool-po"
                 type="text"
-                value={formData.purchasePONumber}
+                placeholder="e.g. PO-2026-0142"
+                autoCorrect="off"
+                spellCheck={false}
+                value={formData.purchasePONumber ?? ''}
                 onChange={(e) => setFormData({ ...formData, purchasePONumber: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Purchase Supplier
-              </label>
+            </FormField>
+            <FormField label="Purchase Supplier" htmlFor="edit-tool-supplier">
               <input
+                id="edit-tool-supplier"
                 type="text"
-                value={formData.purchaseSupplier}
+                placeholder="Enter supplier name"
+                value={formData.purchaseSupplier ?? ''}
                 onChange={(e) => setFormData({ ...formData, purchaseSupplier: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Status
-              </label>
+            </FormField>
+            <FormField label="Tool Status" htmlFor="edit-tool-status">
               <select
-                value={formData.toolStatus}
+                id="edit-tool-status"
+                value={formData.toolStatus ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolStatus: e.target.value })}
+                data-empty={!formData.toolStatus ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">Select tool status...</option>
                 <option value="Available">Available</option>
                 <option value="In Use">In Use</option>
                 <option value="Maintenance">Maintenance</option>
                 <option value="Retired">Retired</option>
               </select>
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Location
-              </label>
+            </FormField>
+            <FormField label="Tool Location" htmlFor="edit-tool-location">
               <select
-                value={formData.toolLocation}
+                id="edit-tool-location"
+                value={formData.toolLocation ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolLocation: e.target.value })}
+                data-empty={!formData.toolLocation ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">Select tool location...</option>
                 <option value="Warehouse">Warehouse</option>
                 <option value="Project Site">Project Site</option>
                 <option value="Maintenance">Maintenance</option>
               </select>
-            </div>
-            <div>
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Tool Condition
-              </label>
+            </FormField>
+            <FormField label="Tool Condition" htmlFor="edit-tool-condition">
               <select
-                value={formData.toolCondition}
+                id="edit-tool-condition"
+                value={formData.toolCondition ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolCondition: e.target.value })}
+                data-empty={!formData.toolCondition ? 'true' : undefined}
                 className={`w-full px-4 py-2 ${modalStyles.select} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               >
+                <option value="">Select tool condition...</option>
                 <option value="Excellent">Excellent</option>
                 <option value="Good">Good</option>
                 <option value="Fair">Fair</option>
                 <option value="Poor">Poor</option>
                 <option value="Damaged">Damaged</option>
               </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Accessories
-              </label>
+            </FormField>
+            <FormField label="Accessories" htmlFor="edit-tool-accessories" className="md:col-span-2">
               <input
+                id="edit-tool-accessories"
                 type="text"
-                value={formData.accessories}
+                placeholder="e.g. Carry case, 2x battery packs, charger"
+                value={formData.accessories ?? ''}
                 onChange={(e) => setFormData({ ...formData, accessories: e.target.value })}
                 className={`w-full px-4 py-2 ${modalStyles.input} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
-            <div className="md:col-span-2">
-              <label className={`block text-sm font-medium ${modalStyles.label} mb-2`}>
-                Notes
-              </label>
+            </FormField>
+            <FormField label="Notes" htmlFor="edit-tool-notes" className="md:col-span-2">
               <textarea
-                value={formData.toolNotes}
+                id="edit-tool-notes"
+                placeholder="Additional notes, calibration details, or remarks..."
+                value={formData.toolNotes ?? ''}
                 onChange={(e) => setFormData({ ...formData, toolNotes: e.target.value })}
                 rows={3}
                 className={`w-full px-4 py-2 ${modalStyles.textarea} rounded-xl focus:outline-none focus:ring-2 transition-all`}
               />
-            </div>
+            </FormField>
           </div>
           <div className="flex justify-end gap-4 pt-6">
             <button

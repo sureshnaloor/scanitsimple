@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 const COLLECTION = 'materials';
 
@@ -27,6 +28,14 @@ export async function POST(req: Request) {
     }
 
     const { db } = await connectToDatabase();
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'material',
+      data && typeof data === 'object' ? data : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ error: mandatoryFieldError }, { status: 400 });
+    }
 
     // Check for duplicate code
     const existing = await db.collection(COLLECTION).findOne({ code: data.code });

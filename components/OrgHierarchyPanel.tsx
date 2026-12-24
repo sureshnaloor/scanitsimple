@@ -1,8 +1,10 @@
 'use client';
 
+import { useId } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/ui/form-field';
 import { buildOrgTree, flattenOrgTree } from '@/lib/org-master-client';
 import type { OrgMasterNode, OrgMasterTreeNode } from '@/types/org-master';
 
@@ -88,6 +90,9 @@ export function OrgHierarchyPanel({
   onDelete,
   onCancel,
 }: OrgHierarchyPanelProps) {
+  const fieldPrefix = useId();
+  const nameFieldId = `${fieldPrefix}-name`;
+  const parentFieldId = `${fieldPrefix}-parent`;
   const tree = buildOrgTree(items);
   const flatItems = flattenOrgTree(tree);
   const editingNode = items.find((item) => item._id === editingId);
@@ -111,23 +116,25 @@ export function OrgHierarchyPanel({
 
       {isAdmin && (
         <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
-          <div>
-            <label className={`mb-1 block text-sm font-medium ${styles.labelText}`}>{itemLabel} Name</label>
+          <FormField label={`${itemLabel} Name`} htmlFor={nameFieldId} required>
             <Input
+              id={nameFieldId}
               value={name}
               onChange={(e) => onNameChange(e.target.value)}
               required
+              placeholder={`Required — enter ${itemLabel.toLowerCase()} name`}
               className={`${styles.inputBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
             />
-          </div>
-          <div>
-            <label className={`mb-1 block text-sm font-medium ${styles.labelText}`}>Reports To</label>
+          </FormField>
+          <FormField label="Reports To" htmlFor={parentFieldId}>
             <select
+              id={parentFieldId}
               value={parentId}
               onChange={(e) => onParentChange(e.target.value)}
+              data-empty={!parentId ? 'true' : undefined}
               className={`w-full rounded-xl px-4 py-2 ${styles.selectBg} focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
             >
-              <option value="" className={styles.selectOption}>Top-level / no parent</option>
+              <option value="" className={styles.selectOption}>Select parent (optional — top-level)...</option>
               {flatItems
                 .filter((item) => !blockedParentIds.has(item._id))
                 .map((item) => (
@@ -136,7 +143,7 @@ export function OrgHierarchyPanel({
                   </option>
                 ))}
             </select>
-          </div>
+          </FormField>
           <div className="flex gap-2">
             <Button type="submit" className={styles.buttonPrimary}>
               {editingId ? `Update ${itemLabel}` : `Add ${itemLabel}`}

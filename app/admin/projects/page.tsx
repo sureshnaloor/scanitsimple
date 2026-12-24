@@ -6,6 +6,9 @@ import PageHeader from '@/app/components/PageHeader';
 import SearchableEmployeeSelect from '@/components/SearchableEmployeeSelect';
 import * as XLSX from 'xlsx';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
+import { FormField } from '@/components/ui/form-field';
+import { useFormFieldRules } from '@/lib/use-form-field-rules';
+import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
 
 interface Project {
   _id: string;
@@ -89,6 +92,22 @@ export default function ProjectsManagement() {
   const [bulkErrorModalContent, setBulkErrorModalContent] = useState('');
 
   const styles = adminPageStyles;
+  const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('project');
+
+  const isFieldRequired = (key: string): boolean => {
+    if (key === 'projectname' || key === 'wbs' || key === 'status') return true;
+    return !editingProject && isRuleRequired(key);
+  };
+
+  const ph = (key: string, optionalText: string, requiredText?: string): string => {
+    if (!isFieldRequired(key)) return optionalText;
+    if (requiredText) return requiredText;
+    const lowered = optionalText.charAt(0).toLowerCase() + optionalText.slice(1);
+    return `Required — ${lowered}`;
+  };
+
+  const selectPrompt = (key: string, label: string): string =>
+    isFieldRequired(key) ? `Required — select ${label}...` : `Select ${label}...`;
 
   const fetchDepartments = useCallback(async () => {
     try {
@@ -146,6 +165,15 @@ export default function ProjectsManagement() {
       if (!formData.status?.trim()) {
         setError('Status is required');
         return;
+      }
+      if (!editingProject) {
+        const missing = getMissingFields(formData as unknown as Record<string, unknown>);
+        if (missing.length > 0) {
+          setError(
+            `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
+          );
+          return;
+        }
       }
 
       const method = editingProject ? 'PUT' : 'POST';
@@ -517,61 +545,75 @@ export default function ProjectsManagement() {
 
         {showForm && (
           <div className={`${styles.card} p-6 rounded-lg mb-8`}>
-            <h2 className={`${styles.text} text-2xl font-bold mb-6`}>
-              {editingProject ? 'Edit Project' : 'Create New Project'}
-            </h2>
-            <form onSubmit={handleAddOrUpdate} className="space-y-4">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <h2 className={`${styles.text} text-2xl font-bold`}>
+                {editingProject ? 'Edit Project' : 'Create New Project'}
+              </h2>
+              <FormMandatoryFieldsButton formKey="project" />
+            </div>
+            <form onSubmit={handleAddOrUpdate} noValidate={!editingProject} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>Project Name *</label>
+                <FormField label="Project Name" htmlFor="project-name" required>
                   <input
+                    id="project-name"
                     type="text"
+                    required
                     value={formData.projectname}
                     onChange={(e) => setFormData({ ...formData, projectname: e.target.value })}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
-                    placeholder="Enter project name"
+                    placeholder="Required — enter project name"
                   />
-                </div>
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>
-                    WBS (Work Breakdown Structure) *
-                  </label>
+                </FormField>
+                <FormField label="WBS (Work Breakdown Structure)" htmlFor="project-wbs" required>
                   <input
+                    id="project-wbs"
                     type="text"
+                    required
                     value={formData.wbs}
                     onChange={(e) => setFormData({ ...formData, wbs: e.target.value })}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
-                    placeholder="Enter WBS code"
+                    placeholder="Required — enter WBS code"
+                    autoCorrect="off"
+                    spellCheck={false}
                   />
-                </div>
+                </FormField>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>Status *</label>
+                <FormField label="Status" htmlFor="project-status" required>
                   <select
+                    id="project-status"
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                    data-empty={!formData.status ? 'true' : undefined}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
                     required
                   >
+                    <option value="">Required — select status...</option>
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
                     <option value="completed">Completed</option>
                     <option value="pending">Pending</option>
                   </select>
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <label className={`block text-sm font-medium ${styles.text} mb-2`}>Project manager</label>
-                <p className={`text-xs ${styles.textMuted} mb-2`}>
-                  Optional. If set, must be an active employee.
-                </p>
+              <FormField
+                label="Project Manager"
+                htmlFor="project-manager"
+                required={isFieldRequired('projectManagerEmpNo')}
+                hint={
+                  isFieldRequired('projectManagerEmpNo')
+                    ? 'Required. Must be an active employee.'
+                    : 'Optional. If set, must be an active employee.'
+                }
+              >
                 <SearchableEmployeeSelect
+                  id="project-manager"
                   key={editingProject?._id ?? 'create'}
                   value={formData.projectManagerEmpNo}
                   initialEmpName={formData.projectManagerName}
+                  required={isFieldRequired('projectManagerEmpNo')}
                   onChange={(empno, empname) =>
                     setFormData((prev) => ({
                       ...prev,
@@ -579,74 +621,91 @@ export default function ProjectsManagement() {
                       projectManagerName: empname,
                     }))
                   }
-                  placeholder="Search by employee number or name..."
+                  placeholder={ph(
+                    'projectManagerEmpNo',
+                    'Search by employee number or name...',
+                    'Required — search active employee by number or name...'
+                  )}
                 />
-              </div>
+              </FormField>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>Department</label>
+                <FormField label="Department" htmlFor="project-department" required={isFieldRequired('department')}>
                   <select
+                    id="project-department"
                     value={formData.department}
                     onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    required={isFieldRequired('department')}
+                    data-required={isFieldRequired('department') ? 'true' : undefined}
+                    data-empty={!formData.department ? 'true' : undefined}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
                   >
-                    <option value="">—</option>
+                    <option value="">{selectPrompt('department', 'department')}</option>
                     {departments.map((d) => (
                       <option key={String(d._id)} value={d.name}>
                         {d.name}
                       </option>
                     ))}
                   </select>
-                </div>
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>Location city</label>
+                </FormField>
+                <FormField label="Location City" htmlFor="project-city" required={isFieldRequired('locationCity')}>
                   <select
+                    id="project-city"
                     value={formData.locationCity}
                     onChange={(e) => setFormData({ ...formData, locationCity: e.target.value })}
+                    required={isFieldRequired('locationCity')}
+                    data-required={isFieldRequired('locationCity') ? 'true' : undefined}
+                    data-empty={!formData.locationCity ? 'true' : undefined}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
                   >
-                    <option value="">—</option>
+                    <option value="">{selectPrompt('locationCity', 'location city')}</option>
                     {departmentCityNames.map((city) => (
                       <option key={city} value={city}>
                         {city}
                       </option>
                     ))}
                   </select>
-                </div>
+                </FormField>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>Start date</label>
+                <FormField label="Start Date" htmlFor="project-start-date" required={isFieldRequired('startDate')}>
                   <input
+                    id="project-start-date"
                     type="date"
                     value={formData.startDate}
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                    required={isFieldRequired('startDate')}
+                    data-required={isFieldRequired('startDate') ? 'true' : undefined}
+                    data-empty={!formData.startDate ? 'true' : undefined}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
                   />
-                </div>
-                <div>
-                  <label className={`block text-sm font-medium ${styles.text} mb-2`}>End date</label>
+                </FormField>
+                <FormField label="End Date" htmlFor="project-end-date" required={isFieldRequired('endDate')}>
                   <input
+                    id="project-end-date"
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                    required={isFieldRequired('endDate')}
+                    data-required={isFieldRequired('endDate') ? 'true' : undefined}
+                    data-empty={!formData.endDate ? 'true' : undefined}
                     className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500`}
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <label className={`block text-sm font-medium ${styles.text} mb-2`}>Description</label>
+              <FormField label="Description" htmlFor="project-description" required={isFieldRequired('description')}>
                 <textarea
+                  id="project-description"
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  required={isFieldRequired('description')}
                   className={`w-full ${styles.input} px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none`}
-                  placeholder="Enter project description"
+                  placeholder={ph('description', 'Enter project description')}
                   rows={3}
                 />
-              </div>
+              </FormField>
 
               <div className="flex gap-3 pt-4">
                 <button

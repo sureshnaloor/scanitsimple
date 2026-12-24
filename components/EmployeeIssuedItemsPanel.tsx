@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/ui/form-field';
 import {
   ISSUED_ITEM_KINDS,
   type EmployeeIssuedItem,
@@ -125,27 +126,84 @@ export function EmployeeIssuedItemsPanel({
       </p>
 
       {isAdmin && (
-        <form onSubmit={addItem} className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <select
-            className={selectClass}
-            value={form.kind}
-            onChange={(e) => setForm({ ...form, kind: e.target.value as IssuedItemKind })}
-          >
-            {ISSUED_ITEM_KINDS.map((kind) => (
-              <option key={kind} value={kind} className={styles.selectOption}>
-                {KIND_LABELS[kind]}
-              </option>
-            ))}
-          </select>
-          <Input className={inputClass} required placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input className={inputClass} placeholder="Card / SIM / license number" value={form.identifier} onChange={(e) => setForm({ ...form, identifier: e.target.value })} />
-          <Input className={inputClass} placeholder="Serial number" value={form.serialNumber} onChange={(e) => setForm({ ...form, serialNumber: e.target.value })} />
-          <Input className={inputClass} required type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-          <Input className={inputClass} type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
-          <Input className={inputClass} placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-          <Button type="submit" disabled={saving} className={styles.buttonPrimary}>
-            {saving ? 'Saving...' : 'Issue item'}
-          </Button>
+        <form onSubmit={addItem} className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end">
+          <FormField label="Item Type" htmlFor="issued-kind" required>
+            <select
+              id="issued-kind"
+              required
+              className={selectClass}
+              value={form.kind}
+              onChange={(e) => setForm({ ...form, kind: e.target.value as IssuedItemKind })}
+            >
+              {ISSUED_ITEM_KINDS.map((kind) => (
+                <option key={kind} value={kind} className={styles.selectOption}>
+                  {KIND_LABELS[kind]}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Item Name" htmlFor="issued-name" required>
+            <Input
+              id="issued-name"
+              className={inputClass}
+              required
+              placeholder="Required — enter item name"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Card / SIM / License No" htmlFor="issued-identifier">
+            <Input
+              id="issued-identifier"
+              className={inputClass}
+              placeholder="Enter card, SIM, or license number"
+              value={form.identifier}
+              onChange={(e) => setForm({ ...form, identifier: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Serial Number" htmlFor="issued-serial">
+            <Input
+              id="issued-serial"
+              className={inputClass}
+              placeholder="Enter serial number"
+              value={form.serialNumber}
+              onChange={(e) => setForm({ ...form, serialNumber: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Start Date" htmlFor="issued-start-date" required>
+            <Input
+              id="issued-start-date"
+              className={inputClass}
+              required
+              data-empty={!form.startDate ? 'true' : undefined}
+              type="date"
+              value={form.startDate}
+              onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+            />
+          </FormField>
+          <FormField label="End Date" htmlFor="issued-end-date">
+            <Input
+              id="issued-end-date"
+              className={inputClass}
+              type="date"
+              value={form.endDate}
+              onChange={(e) => setForm({ ...form, endDate: e.target.value })}
+            />
+          </FormField>
+          <FormField label="Notes" htmlFor="issued-notes" className="md:col-span-2">
+            <Input
+              id="issued-notes"
+              className={inputClass}
+              placeholder="Optional issuance notes"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            />
+          </FormField>
+          <div className="flex items-end">
+            <Button type="submit" disabled={saving} className={`w-full ${styles.buttonPrimary}`}>
+              {saving ? 'Saving...' : 'Issue item'}
+            </Button>
+          </div>
         </form>
       )}
 

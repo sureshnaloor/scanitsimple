@@ -8,6 +8,7 @@ import { apiJson } from '@/lib/api-response';
 import { createAsset, findAssets, findAssetsPage, kindFilter } from '@/lib/unified-assets';
 import { ASSETS_COLLECTION, type AssetKind } from '@/types/unified-asset';
 import { rentalAssetFilter } from '@/lib/rental-identity';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 function parseKind(value: string | null): AssetKind {
   if (value === 'mme' || value === 'fixed' || value === 'facility' || value === 'software' || value === 'portable' || value === 'transport') {
@@ -77,6 +78,14 @@ export async function POST(request: NextRequest) {
     }
     const body = await request.json();
     const { db } = await connectToDatabase();
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'asset',
+      body && typeof body === 'object' ? body : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
+    }
     const result = await createAsset(db, body, { actorEmail: session.user.email, sourceCollection: ASSETS_COLLECTION });
     if (result.error) return apiJson({ success: false, error: result.error }, { status: result.status });
     return apiJson({ success: true, data: result.data }, { status: 201 });

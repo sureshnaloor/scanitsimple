@@ -4,6 +4,8 @@ import { PencilIcon, TrashIcon, PlusIcon, AdjustmentsHorizontalIcon } from '@her
 
 import PageHeader from '@/app/components/PageHeader';
 import { adminPageStyles } from '@/lib/adminPageStyles';
+import { FormMandatoryFieldsEditor } from '@/components/admin/FormMandatoryFieldsEditor';
+import { AdminGate } from '@/components/access/AdminGate';
 import {
   FIELD_SCOPES,
   CUSTOM_FIELD_ENTITIES,
@@ -68,7 +70,7 @@ function inputTypeLabel(value: string): string {
 }
 
 export default function CustomFieldsManagement() {
-  const [activeTab, setActiveTab] = useState<'fields' | 'masters'>('fields');
+  const [activeTab, setActiveTab] = useState<'fields' | 'masters' | 'mandatory'>('fields');
   
   // Custom Fields States
   const [defs, setDefs] = useState<CustomFieldDef[]>([]);
@@ -322,6 +324,14 @@ export default function CustomFieldsManagement() {
                 aria-pressed={activeTab === 'masters'}
               >
                 Custom Master Lists
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('mandatory')}
+                className={activeTab === 'mandatory' ? styles.button : styles.buttonSecondary}
+                aria-pressed={activeTab === 'mandatory'}
+              >
+                Mandatory Fields
               </button>
             </div>
           }
@@ -704,6 +714,13 @@ export default function CustomFieldsManagement() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB 3: MANDATORY FORM FIELDS */}
+          {activeTab === 'mandatory' && (
+            <AdminGate>
+              <FormMandatoryFieldsEditor />
+            </AdminGate>
           )}
         </div>
       </div>

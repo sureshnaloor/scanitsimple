@@ -7,17 +7,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ResponsiveTable from '@/components/ui/responsive-table';
 import { useAppTheme } from '@/app/contexts/ThemeContext';
 import { useAccess } from '@/lib/use-access';
+import { FormField } from '@/components/ui/form-field';
+import { useFormFieldRules } from '@/lib/use-form-field-rules';
+import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
 
 interface PPEFormData {
   ppeId: string;
   ppeName: string;
   materialCode: string;
-  life: number;
-  lifeUOM: 'week' | 'month' | 'year';
+  life: string;
+  lifeUOM: '' | 'week' | 'month' | 'year';
   description: string;
   category: string;
-  initialStock: number;
+  initialStock: string;
 }
+
+const EMPTY_PPE_FORM: PPEFormData = {
+  ppeId: '',
+  ppeName: '',
+  materialCode: '',
+  life: '',
+  lifeUOM: '',
+  description: '',
+  category: '',
+  initialStock: '',
+};
 
 export default function PPEMasterPage() {
   const { theme } = useAppTheme();
@@ -27,16 +41,30 @@ export default function PPEMasterPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('list');
   const [editingPPE, setEditingPPE] = useState<PPEMaster | null>(null);
-  const [formData, setFormData] = useState<PPEFormData>({
-    ppeId: '',
-    ppeName: '',
-    materialCode: '',
-    life: 0,
-    lifeUOM: 'month',
-    description: '',
-    category: '',
-    initialStock: 0
-  });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formData, setFormData] = useState<PPEFormData>(EMPTY_PPE_FORM);
+  const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('ppe');
+
+  const isFieldRequired = (key: keyof PPEFormData): boolean => {
+    if (
+      key === 'ppeId' ||
+      key === 'ppeName' ||
+      key === 'materialCode' ||
+      key === 'life' ||
+      key === 'lifeUOM'
+    ) {
+      return true;
+    }
+    if (key === 'initialStock') return !editingPPE;
+    return !editingPPE && isRuleRequired(key);
+  };
+
+  const ph = (key: keyof PPEFormData, optionalText: string, requiredText?: string): string => {
+    if (!isFieldRequired(key)) return optionalText;
+    if (requiredText) return requiredText;
+    const lowered = optionalText.charAt(0).toLowerCase() + optionalText.slice(1);
+    return `Required — ${lowered}`;
+  };
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Array<{
     x: number;
@@ -246,56 +274,82 @@ export default function PPEMasterPage() {
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setFormError(null);
+
+    const parsedLife = Number(formData.life);
+    const parsedInitialStock = Number(formData.initialStock);
+
+    if (!editingPPE) {
+      const missing = getMissingFields({
+        ...formData,
+        life: formData.life.trim() ? parsedLife : '',
+        initialStock: formData.initialStock.trim() ? parsedInitialStock : '',
+      });
+      if (missing.length > 0) {
+        setFormError(
+          `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
+        );
+        return;
+      }
+    }
+
+    if (!Number.isFinite(parsedLife) || parsedLife < 1) {
+      setFormError('Life must be a positive number (at least 1).');
+      return;
+    }
+    if (!editingPPE && (!Number.isFinite(parsedInitialStock) || parsedInitialStock <= 0)) {
+      setFormError('Initial stock is required and must be greater than 0.');
+      return;
+    }
+
     try {
       const url = editingPPE ? `/api/ppe-master/${editingPPE.ppeId}` : '/api/ppe-master';
       const method = editingPPE ? 'PUT' : 'POST';
-      
+
+      const payload = {
+        ...formData,
+        life: parsedLife,
+        initialStock: editingPPE ? 0 : parsedInitialStock,
+      };
+
       const response = await fetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
-      
+
       const result = await response.json();
-      
+
       if (result.success) {
         setActiveTab('list');
         setEditingPPE(null);
-        setFormData({
-          ppeId: '',
-          ppeName: '',
-          materialCode: '',
-          life: 0,
-          lifeUOM: 'month',
-          description: '',
-          category: '',
-          initialStock: 0
-        });
+        setFormData(EMPTY_PPE_FORM);
+        setFormError(null);
         fetchPPERecords();
       } else {
-        alert(`Error: ${result.error}`);
+        setFormError(result.error || 'Failed to save PPE record');
       }
     } catch (error) {
       console.error('Error saving PPE record:', error);
-      alert('Failed to save PPE record');
+      setFormError('Failed to save PPE record');
     }
   };
 
   // Handle edit
   const handleEdit = (ppe: PPEMaster) => {
+    setFormError(null);
     setEditingPPE(ppe);
     setFormData({
       ppeId: ppe.ppeId,
       ppeName: ppe.ppeName,
       materialCode: ppe.materialCode,
-      life: ppe.life,
+      life: String(ppe.life ?? ''),
       lifeUOM: ppe.lifeUOM,
       description: ppe.description || '',
       category: ppe.category || '',
-      initialStock: 0 // Don't show initial stock when editing
+      initialStock: '',
     });
     setActiveTab('form');
   };
@@ -437,126 +491,151 @@ export default function PPEMasterPage() {
 
             <TabsContent value="form">
               <div className={`${styles.card} ${styles.cardHover} rounded-3xl shadow-2xl overflow-hidden transition-all duration-300`}>
-                <div className={`p-6 lg:p-8 border-b ${styles.border}`}>
+                <div className={`p-6 lg:p-8 border-b ${styles.border} flex flex-wrap items-center justify-between gap-3`}>
                   <h2 className={`text-2xl font-bold ${styles.text}`}>
                     {editingPPE ? 'Edit PPE Record' : 'Add New PPE Record'}
                   </h2>
+                  <FormMandatoryFieldsButton formKey="ppe" />
                 </div>
                 <div className="p-6 lg:p-8">
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="mb-6 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300"
+                    >
+                      {formError}
+                    </div>
+                  )}
+                  <form onSubmit={handleSubmit} noValidate={!editingPPE} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          PPE ID *
-                        </label>
+                      <FormField label="PPE ID" htmlFor="ppe-id" required>
                         <input
+                          id="ppe-id"
                           type="text"
                           value={formData.ppeId}
-                          onChange={(e) => setFormData({ ...formData, ppeId: e.target.value })}
+                          onChange={(e) => {
+                            setFormError(null);
+                            setFormData({ ...formData, ppeId: e.target.value });
+                          }}
                           required
                           disabled={!!editingPPE}
-                          className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+                          placeholder="Required — enter PPE ID (e.g. PPE-001)"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="app-control w-full px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         />
-                      </div>
-                      
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          PPE Name *
-                        </label>
+                      </FormField>
+
+                      <FormField label="PPE Name" htmlFor="ppe-name" required>
                         <input
+                          id="ppe-name"
                           type="text"
                           value={formData.ppeName}
-                          onChange={(e) => setFormData({ ...formData, ppeName: e.target.value })}
+                          onChange={(e) => {
+                            setFormError(null);
+                            setFormData({ ...formData, ppeName: e.target.value });
+                          }}
                           required
-                          className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                          placeholder="Required — enter PPE name (e.g. Safety Helmet)"
+                          className="app-control w-full px-4 py-2 text-sm"
                         />
-                      </div>
-                      
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          Material Code *
-                        </label>
+                      </FormField>
+
+                      <FormField label="Material Code" htmlFor="ppe-material-code" required>
                         <input
+                          id="ppe-material-code"
                           type="text"
                           value={formData.materialCode}
-                          onChange={(e) => setFormData({ ...formData, materialCode: e.target.value })}
+                          onChange={(e) => {
+                            setFormError(null);
+                            setFormData({ ...formData, materialCode: e.target.value });
+                          }}
                           required
-                          className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                          placeholder="Required — enter material code"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="app-control w-full px-4 py-2 text-sm"
                         />
-                      </div>
-                      
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          Category
-                        </label>
+                      </FormField>
+
+                      <FormField label="Category" htmlFor="ppe-category" required={isFieldRequired('category')}>
                         <input
+                          id="ppe-category"
                           type="text"
+                          required={isFieldRequired('category')}
                           value={formData.category}
                           onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                          className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                          placeholder={ph('category', 'e.g. Head Protection, Footwear', 'Required — enter PPE category')}
+                          className="app-control w-full px-4 py-2 text-sm"
                         />
-                      </div>
-                      
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          Life *
-                        </label>
+                      </FormField>
+
+                      <FormField label="Life" htmlFor="ppe-life" required>
                         <input
+                          id="ppe-life"
                           type="number"
                           value={formData.life}
-                          onChange={(e) => setFormData({ ...formData, life: parseInt(e.target.value) })}
+                          onChange={(e) => {
+                            setFormError(null);
+                            setFormData({ ...formData, life: e.target.value });
+                          }}
                           required
                           min="1"
-                          className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                          placeholder="Required — enter service life (e.g. 6)"
+                          className="app-control w-full px-4 py-2 text-sm"
                         />
-                      </div>
-                      
-                      <div>
-                        <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                          Life UOM *
-                        </label>
+                      </FormField>
+
+                      <FormField label="Life UOM" htmlFor="ppe-life-uom" required>
                         <select
+                          id="ppe-life-uom"
                           value={formData.lifeUOM}
-                          onChange={(e) => setFormData({ ...formData, lifeUOM: e.target.value as 'week' | 'month' | 'year' })}
-                          className={`w-full px-4 py-2 ${styles.select} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                          onChange={(e) => {
+                            setFormError(null);
+                            setFormData({ ...formData, lifeUOM: e.target.value as PPEFormData['lifeUOM'] });
+                          }}
+                          data-empty={!formData.lifeUOM ? 'true' : undefined}
+                          className="app-control w-full px-4 py-2 text-sm"
                           required
                         >
-                          <option value="week" className={styles.selectOption}>Week</option>
-                          <option value="month" className={styles.selectOption}>Month</option>
-                          <option value="year" className={styles.selectOption}>Year</option>
+                          <option value="">Required — select unit (week / month / year)...</option>
+                          <option value="week">Week</option>
+                          <option value="month">Month</option>
+                          <option value="year">Year</option>
                         </select>
-                      </div>
-                      
+                      </FormField>
+
                       {!editingPPE && (
-                        <div>
-                          <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                            Initial Stock *
-                          </label>
+                        <FormField label="Initial Stock" htmlFor="ppe-initial-stock" required>
                           <input
+                            id="ppe-initial-stock"
                             type="number"
                             value={formData.initialStock}
-                            onChange={(e) => setFormData({ ...formData, initialStock: parseInt(e.target.value) || 0 })}
+                            onChange={(e) => {
+                              setFormError(null);
+                              setFormData({ ...formData, initialStock: e.target.value });
+                            }}
                             required
-                            min="0"
-                            placeholder="Enter initial stock quantity"
-                            className={`w-full px-4 py-2 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                            min="1"
+                            placeholder="Required — enter initial stock quantity"
+                            className="app-control w-full px-4 py-2 text-sm"
                           />
-                        </div>
+                        </FormField>
                       )}
                     </div>
-                    
-                    <div>
-                      <label className={`block text-sm font-medium mb-2 ${styles.text}`}>
-                        Description
-                      </label>
+
+                    <FormField label="Description" htmlFor="ppe-description" required={isFieldRequired('description')}>
                       <textarea
+                        id="ppe-description"
+                        required={isFieldRequired('description')}
                         value={formData.description}
                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                        className={`w-full p-4 ${styles.input} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`}
+                        placeholder={ph('description', 'Enter PPE specifications, standards, or usage notes...', 'Required — enter description')}
+                        className="app-control w-full p-3.5 text-sm"
                         rows={3}
                       />
-                    </div>
-                    
+                    </FormField>
+
                     <div className="flex gap-4">
                       <button
                         type="submit"
@@ -569,16 +648,8 @@ export default function PPEMasterPage() {
                         onClick={() => {
                           setActiveTab('list');
                           setEditingPPE(null);
-                          setFormData({
-                            ppeId: '',
-                            ppeName: '',
-                            materialCode: '',
-                            life: 0,
-                            lifeUOM: 'month',
-                            description: '',
-                            category: '',
-                            initialStock: 0
-                          });
+                          setFormError(null);
+                          setFormData(EMPTY_PPE_FORM);
                         }}
                         className={`px-6 py-3 ${styles.buttonSecondary} rounded-xl transition-all duration-300 font-medium`}
                       >

@@ -1,12 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { apiJson } from '@/lib/api-response';
 import { ASSETS_COLLECTION } from '@/types/unified-asset';
 import { serializeAsset } from '@/lib/unified-assets';
 import { assetToTool, toolAssetFilter } from '@/lib/asset-tools';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 // Function to generate 10-digit asset number from ObjectId
 function generateAssetNumber(objectId: string): string {
@@ -111,6 +111,15 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const { db } = await connectToDatabase();
+
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'tool',
+      body && typeof body === 'object' ? body : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ error: mandatoryFieldError }, { status: 400 });
+    }
     
     // Generate a new ObjectId for the tool
     const objectId = new ObjectId();

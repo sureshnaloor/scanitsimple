@@ -1,11 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { NonUser } from '@/types/non-user';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 
 export async function GET(request: NextRequest) {
   try {
@@ -82,6 +83,14 @@ export async function POST(request: NextRequest) {
     }
 
     const { db } = await connectToDatabase();
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'non-user',
+      body && typeof body === 'object' ? (body as unknown as Record<string, unknown>) : {}
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
+    }
     const collection = db.collection('non_users');
 
     const now = new Date();

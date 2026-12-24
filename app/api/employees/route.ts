@@ -10,8 +10,10 @@ import {
   employeeNameMatchRank,
   employeeNameSearchFilter,
   employeeSearchFilter,
+  employeeToFormValues,
   serializeEmployee,
 } from '@/lib/employee-schema';
+import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
 import {
   buildEmployeeDocument,
   findDuplicateIdentityDocument,
@@ -125,6 +127,23 @@ export async function POST(request: NextRequest) {
     }
 
     const { db } = await connectToDatabase();
+    const normalizedFormValues = employeeToFormValues(employee);
+    const mergedForValidation: Record<string, unknown> = {
+      ...(body && typeof body === 'object' ? body : {}),
+    };
+    for (const [key, val] of Object.entries(normalizedFormValues)) {
+      if (typeof val === 'string' ? val.trim().length > 0 : Boolean(val)) {
+        mergedForValidation[key] = val;
+      }
+    }
+    const mandatoryFieldError = await validateRequiredFieldsForCreate(
+      db,
+      'employee',
+      mergedForValidation
+    );
+    if (mandatoryFieldError) {
+      return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
+    }
     const locationError = await validateEmployeeLocation(db, employee);
     if (locationError) {
       return apiJson({ success: false, error: locationError }, { status: 400 });

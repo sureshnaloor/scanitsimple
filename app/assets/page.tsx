@@ -9,6 +9,9 @@ import PageHeader from '@/app/components/PageHeader';
 import { BuildingOffice2Icon, MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import type { AssetCategoryNode, UnifiedAsset } from '@/types/unified-asset';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
+import { FormField } from '@/components/ui/form-field';
+import { useFormFieldRules } from '@/lib/use-form-field-rules';
+import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
 
 const emptyForm = {
   assetnumber: '',
@@ -41,7 +44,17 @@ function UnifiedAssetsPageInner() {
     id: 0, controller: null, pending: false,
   });
   const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const { isRequired: isAssetFieldRequired, getMissingFields: getMissingAssetFields } =
+    useFormFieldRules('asset');
+
+  const assetPlaceholder = (key: string, optionalText: string, requiredText?: string) => {
+    if (!isAssetFieldRequired(key)) return optionalText;
+    if (requiredText) return requiredText;
+    const lowered = optionalText.charAt(0).toLowerCase() + optionalText.slice(1);
+    return `Required — ${lowered}`;
+  };
 
   const roots = useMemo(
     () => categories.filter((category) => !category.parentId),
@@ -126,6 +139,14 @@ function UnifiedAssetsPageInner() {
 
   const createAsset = async (event: React.FormEvent) => {
     event.preventDefault();
+    setFormError('');
+    const missing = getMissingAssetFields(form as unknown as Record<string, unknown>);
+    if (missing.length > 0) {
+      setFormError(
+        `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
+      );
+      return;
+    }
     setSaving(true);
     try {
       const response = await fetch('/api/unified-assets', {
@@ -135,7 +156,7 @@ function UnifiedAssetsPageInner() {
       });
       const result = await response.json();
       if (!result.success) {
-        alert(result.error || 'Failed to create asset');
+        setFormError(result.error || 'Failed to create asset');
         return;
       }
       setForm(emptyForm);
@@ -209,23 +230,113 @@ function UnifiedAssetsPageInner() {
               <span className="app-icon-box !h-9 !w-9 !rounded-[10px]"><PlusIcon className="h-4 w-4" /></span>
               <span><span className="block">Add a new asset</span><span className="mt-0.5 block text-xs font-normal text-text-muted">Create a register entry and assign its core classification.</span></span>
             </summary>
-            <form onSubmit={createAsset} className="grid grid-cols-1 gap-4 border-t border-primary-light p-5 md:grid-cols-3 md:p-6">
-            <input className={fap.input} required placeholder="Asset number (R... for rental)" value={form.assetnumber} onChange={(e) => setForm({ ...form, assetnumber: e.target.value })} />
-            <input className={fap.input} required placeholder="Description" value={form.assetdescription} onChange={(e) => setForm({ ...form, assetdescription: e.target.value })} />
-            <select className={fap.select} value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-              <option value="">Select category</option>
-              {categories.map((category) => (
-                <option key={category._id} value={category._id}>{category.path.join(' / ')}</option>
-              ))}
-            </select>
-            <input className={fap.input} placeholder="Manufacturer" value={form.assetmanufacturer} onChange={(e) => setForm({ ...form, assetmanufacturer: e.target.value })} />
-            <input className={fap.input} placeholder="Model" value={form.assetmodel} onChange={(e) => setForm({ ...form, assetmodel: e.target.value })} />
-            <input className={fap.input} placeholder="Serial number" value={form.assetserialnumber} onChange={(e) => setForm({ ...form, assetserialnumber: e.target.value })} />
-            <label className="flex items-center gap-3 text-sm text-[#0F172A] dark:text-[#F8F9FA]">
-              <input type="checkbox" checked={form.isMme} onChange={(e) => setForm({ ...form, isMme: e.target.checked })} />
-              This asset is MME
-            </label>
-            <button type="submit" className={fap.btnPrimary} disabled={saving}>{saving ? 'Saving...' : 'Add Asset'}</button>
+            <form onSubmit={createAsset} noValidate className="space-y-4 border-t border-primary-light p-5 md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-text-muted">
+                  Fields marked with <span className="app-form-required">*</span> are mandatory when creating a new asset.
+                </p>
+                <FormMandatoryFieldsButton formKey="asset" />
+              </div>
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300"
+                >
+                  {formError}
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <FormField label="Asset Number" htmlFor="asset-number" required>
+                  <input
+                    id="asset-number"
+                    className={fap.input}
+                    required
+                    placeholder="Required — enter asset number (R... for rental)"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={form.assetnumber}
+                    onChange={(e) => {
+                      setFormError('');
+                      setForm({ ...form, assetnumber: e.target.value });
+                    }}
+                  />
+                </FormField>
+                <FormField label="Asset Description" htmlFor="asset-description" required>
+                  <input
+                    id="asset-description"
+                    className={fap.input}
+                    required
+                    placeholder="Required — enter asset description"
+                    value={form.assetdescription}
+                    onChange={(e) => {
+                      setFormError('');
+                      setForm({ ...form, assetdescription: e.target.value });
+                    }}
+                  />
+                </FormField>
+                <FormField label="Category" htmlFor="asset-category" required={isAssetFieldRequired('categoryId')}>
+                  <select
+                    id="asset-category"
+                    className={fap.select}
+                    required={isAssetFieldRequired('categoryId')}
+                    data-required={isAssetFieldRequired('categoryId') ? 'true' : undefined}
+                    data-empty={!form.categoryId ? 'true' : undefined}
+                    value={form.categoryId}
+                    onChange={(e) => {
+                      setFormError('');
+                      setForm({ ...form, categoryId: e.target.value });
+                    }}
+                  >
+                    <option value="">
+                      {isAssetFieldRequired('categoryId') ? 'Required — select category...' : 'Select category...'}
+                    </option>
+                    {categories.map((category) => (
+                      <option key={category._id} value={category._id}>{category.path.join(' / ')}</option>
+                    ))}
+                  </select>
+                </FormField>
+                <FormField label="Manufacturer" htmlFor="asset-manufacturer" required={isAssetFieldRequired('assetmanufacturer')}>
+                  <input
+                    id="asset-manufacturer"
+                    className={fap.input}
+                    required={isAssetFieldRequired('assetmanufacturer')}
+                    placeholder={assetPlaceholder('assetmanufacturer', 'e.g. Caterpillar, Fluke, Dell', 'Required — enter manufacturer')}
+                    value={form.assetmanufacturer}
+                    onChange={(e) => setForm({ ...form, assetmanufacturer: e.target.value })}
+                  />
+                </FormField>
+                <FormField label="Model" htmlFor="asset-model" required={isAssetFieldRequired('assetmodel')}>
+                  <input
+                    id="asset-model"
+                    className={fap.input}
+                    required={isAssetFieldRequired('assetmodel')}
+                    placeholder={assetPlaceholder('assetmodel', 'Enter model number or name')}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={form.assetmodel}
+                    onChange={(e) => setForm({ ...form, assetmodel: e.target.value })}
+                  />
+                </FormField>
+                <FormField label="Serial Number" htmlFor="asset-serial" required={isAssetFieldRequired('assetserialnumber')}>
+                  <input
+                    id="asset-serial"
+                    className={fap.input}
+                    required={isAssetFieldRequired('assetserialnumber')}
+                    placeholder={assetPlaceholder('assetserialnumber', 'Enter serial number')}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={form.assetserialnumber}
+                    onChange={(e) => setForm({ ...form, assetserialnumber: e.target.value })}
+                  />
+                </FormField>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <label className="flex items-center gap-3 text-sm font-medium text-text-primary">
+                  <input type="checkbox" checked={form.isMme} onChange={(e) => setForm({ ...form, isMme: e.target.checked })} />
+                  This asset is MME (Measuring &amp; Monitoring Equipment)
+                </label>
+                <button type="submit" className={fap.btnPrimary} disabled={saving}>{saving ? 'Saving...' : 'Add Asset'}</button>
+              </div>
             </form>
           </details>
         )}
