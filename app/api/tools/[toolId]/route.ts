@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiGuestJson, apiJson } from '@/lib/api-response';
 import { ASSETS_COLLECTION } from '@/types/unified-asset';
 import { serializeAsset } from '@/lib/unified-assets';
 import { assetToTool } from '@/lib/asset-tools';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 export async function GET(
   request: Request,
@@ -63,14 +63,24 @@ export async function PUT(
     }
 
     // Remove immutable and protected fields
-    const {
-      _id,
-      assetnumber: _an,
-      createdAt,
-      ...updateFields
-    } = updateData;
+    const updateFields: Record<string, unknown> = { ...updateData };
+    delete updateFields._id;
+    delete updateFields.assetnumber;
+    delete updateFields.createdAt;
 
     // Add updated timestamp
+    if (updateFields.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'tool',
+        updateFields.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ error: customCheck.error }, { status: 400 });
+      }
+      updateFields.customFields = customCheck.sanitized;
+    }
     updateFields.updatedAt = new Date();
 
     console.log('Updating tool with fields:', updateFields);

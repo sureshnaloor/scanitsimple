@@ -18,6 +18,7 @@ import {
   type IssuedItemStatus,
 } from '@/types/employee';
 import { isRentalIdentifier } from '@/lib/rental-identity';
+import { normalizeIncomingCustomFields } from '@/lib/form-custom-elements';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -74,6 +75,7 @@ export function emptyEmployeeFormValues(): EmployeeFormValues {
     medicalInsuranceExpiry: '',
     medicalFitnessExpiry: '',
     safetyInductionExpiry: '',
+    customFields: {},
   };
 }
 
@@ -308,6 +310,7 @@ export function serializeEmployee(doc: AnyRecord | null | undefined): Employee |
     email: email || undefined,
     phone: phone || undefined,
     active: activeFromStatus(status),
+    customFields: normalizeIncomingCustomFields(doc.customFields),
     createdAt: (doc.createdAt as Date | string) ?? new Date().toISOString(),
     createdBy: normalizeText(doc.createdBy),
     updatedAt: (doc.updatedAt as Date | string | undefined) ?? undefined,
@@ -380,6 +383,7 @@ export function employeeToFormValues(employee: Employee): EmployeeFormValues {
     medicalInsuranceExpiry: compliance.medicalInsuranceExpiry ?? '',
     medicalFitnessExpiry: compliance.medicalFitnessExpiry ?? '',
     safetyInductionExpiry: compliance.safetyInductionExpiry ?? '',
+    customFields: normalizeIncomingCustomFields(employee.customFields),
   };
 }
 
@@ -555,6 +559,10 @@ export function buildEmployeeDocument(
     email: email || undefined,
     phone: phone || undefined,
     active: activeFromStatus(status),
+    customFields:
+      input.customFields !== undefined
+        ? normalizeIncomingCustomFields(input.customFields)
+        : existing?.customFields ?? {},
     createdAt: existing?.createdAt ?? new Date(),
     createdBy: existing?.createdBy || options.createdBy || '',
     updatedAt: existing ? new Date() : undefined,

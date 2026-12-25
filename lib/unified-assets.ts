@@ -1,5 +1,6 @@
 import { Db, ObjectId } from 'mongodb';
 import { resolveCategory } from '@/lib/asset-categories';
+import { normalizeIncomingCustomFields } from '@/lib/form-custom-elements';
 import {
   ASSETS_COLLECTION,
   FUEL_TYPES,
@@ -216,6 +217,7 @@ export function serializeAsset(doc: Record<string, unknown> | null): UnifiedAsse
     categoryPath,
     categoryIds: Array.isArray(doc.categoryIds) ? doc.categoryIds.map((item) => String(item)) : [],
     attributes,
+    customFields: normalizeIncomingCustomFields(doc.customFields),
     calibration: {
       required: isMme ? calibration.required !== false : false,
       idlePeriodFrom: calibration.idlePeriodFrom ? String(calibration.idlePeriodFrom) : null,
@@ -356,6 +358,10 @@ export async function buildAssetDocument(
         ? existing?.categoryIds
         : [],
     attributes,
+    customFields:
+      input.customFields !== undefined
+        ? normalizeIncomingCustomFields(input.customFields)
+        : normalizeIncomingCustomFields(existing?.customFields),
     calibration: {
       required: isMme ? calibrationRequired : false,
       idlePeriodFrom: parseOptionalDate(

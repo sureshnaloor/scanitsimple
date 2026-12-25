@@ -1,3 +1,5 @@
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+
 export type NonUserCategory = 'Visitor' | 'Rental Employee' | 'Client' | 'Contractor' | 'Other';
 
 export interface NonUser {
@@ -11,6 +13,7 @@ export interface NonUser {
   email?: string;
   category?: NonUserCategory | string;
   active?: 'Y' | 'N';
+  customFields?: CustomFieldsMap;
   createdAt?: Date | string;
   updatedAt?: Date | string;
 }
@@ -25,4 +28,5 @@ export interface NonUserFormData {
   email: string;
   category: NonUserCategory | string;
   active: 'Y' | 'N';
+  customFields?: CustomFieldsMap;
 }

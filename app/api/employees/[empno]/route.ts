@@ -7,6 +7,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
 import { serializeEmployee } from '@/lib/employee-schema';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 import {
   buildEmployeeDocument,
   findDuplicateIdentityDocument,
@@ -72,6 +73,19 @@ export async function PUT(
     );
     if (error || !employee) {
       return apiJson({ success: false, error: error || 'Invalid employee payload' }, { status: 400 });
+    }
+
+    if (body?.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'employee',
+        body.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+      }
+      employee.customFields = customCheck.sanitized;
     }
 
     const locationError = await validateEmployeeLocation(

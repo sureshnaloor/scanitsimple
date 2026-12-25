@@ -16,6 +16,9 @@ import {
 } from '@/lib/employee-locations';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface LookupItem {
@@ -76,8 +79,11 @@ export function EmployeeMasterForm({
   const [locationLoadError, setLocationLoadError] = useState('');
   const [locationError, setLocationError] = useState('');
   const [validationError, setValidationError] = useState('');
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [locationChanged, setLocationChanged] = useState(false);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('employee');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('employee');
 
   // Admin-configured mandatory fields apply on Create only so legacy edits are never blocked.
   const isFieldRequired = (key: keyof EmployeeFormValues): boolean => {
@@ -117,6 +123,7 @@ export function EmployeeMasterForm({
     setLocationChanged(false);
     setLocationError('');
     setValidationError('');
+    setCustomFieldErrors({});
   }, [editing, formData.empno]);
 
   useEffect(() => {
@@ -167,6 +174,7 @@ export function EmployeeMasterForm({
   const handleSubmit = (event: React.FormEvent) => {
     setLocationError('');
     setValidationError('');
+    setCustomFieldErrors({});
     if (!formData.empno.trim() || !formData.empname.trim()) {
       event.preventDefault();
       setValidationError('Please fill in the required fields: Employee Number, Employee Name.');
@@ -192,6 +200,13 @@ export function EmployeeMasterForm({
       event.preventDefault();
       setLocationError('Select an existing location for the selected location type.');
       setSection('employment');
+      return;
+    }
+    const customCheck = validateCustomElements(formData.customFields, !editing);
+    if (customCheck.error) {
+      event.preventDefault();
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setValidationError(customCheck.error);
       return;
     }
     onSubmit(event);
@@ -227,7 +242,10 @@ export function EmployeeMasterForm({
               );
             })}
           </TabsList>
-          <FormMandatoryFieldsButton formKey="employee" />
+          <div className="flex flex-wrap items-center gap-2">
+            <FormMandatoryFieldsButton formKey="employee" />
+            <FormAdditionalElementsButton formKey="employee" />
+          </div>
         </div>
 
         <TabsContent value="identity" forceMount className={section === 'identity' ? 'block' : 'hidden'}>
@@ -777,6 +795,18 @@ export function EmployeeMasterForm({
           </div>
         </TabsContent>
       </Tabs>
+
+      <DynamicFormElements
+        elements={customElements}
+        values={formData.customFields ?? {}}
+        onChange={(next) => {
+          setCustomFieldErrors({});
+          if (validationError) setValidationError('');
+          onChange({ ...formData, customFields: next });
+        }}
+        enforceRequired={!editing}
+        fieldErrors={customFieldErrors}
+      />
 
       <div className="flex flex-wrap gap-3">
         <Button

@@ -7,6 +7,9 @@ import { useToast } from '@/components/ui/toaster';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
 import type { Material } from '@/types/material';
 
 interface MaterialFormProps {
@@ -20,22 +23,28 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
   const { show } = useToast();
   const isEdit = Boolean(initial?._id);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('material');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('material');
   const [formError, setFormError] = useState<string | null>(null);
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [material, setMaterial] = useState<Material>(
-    initial ?? {
-      code: '',
-      description: '',
-      baseUOM: '',
-      orderUOM: '',
-      skuUOM: '',
-      longText: '',
-      materialType: '',
-      materialGroup: '',
-      mrpRelevant: false,
-      specialStock: false,
-      remarks: '',
-      status: 'stock',
-    }
+    initial
+      ? { ...initial, customFields: initial.customFields ?? {} }
+      : {
+          code: '',
+          description: '',
+          baseUOM: '',
+          orderUOM: '',
+          skuUOM: '',
+          longText: '',
+          materialType: '',
+          materialGroup: '',
+          mrpRelevant: false,
+          specialStock: false,
+          remarks: '',
+          status: 'stock',
+          customFields: {},
+        }
   );
 
   const isFieldRequired = (key: string): boolean => {
@@ -76,7 +85,15 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
         return;
       }
     }
-    onSubmit(material);
+    setCustomFieldErrors({});
+    const customCheck = validateCustomElements(material.customFields, !isEdit);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      show({ title: 'Validation', description: customCheck.error });
+      return;
+    }
+    onSubmit({ ...material, customFields: customCheck.sanitized });
   };
 
   return (
@@ -93,7 +110,10 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
           <h2 id="material-form-title" className="text-xl font-semibold text-text-primary">
             {isEdit ? 'Edit Material Master' : 'Create Material Master'}
           </h2>
-          <FormMandatoryFieldsButton formKey="material" />
+          <div className="flex flex-wrap items-center gap-2">
+            <FormMandatoryFieldsButton formKey="material" />
+            <FormAdditionalElementsButton formKey="material" />
+          </div>
         </div>
 
         {formError && (
@@ -242,6 +262,18 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
             </FormField>
           </div>
         </fieldset>
+
+        <DynamicFormElements
+          elements={customElements}
+          values={material.customFields ?? {}}
+          onChange={(next) => {
+            setCustomFieldErrors({});
+            setFormError(null);
+            setMaterial((prev) => ({ ...prev, customFields: next }));
+          }}
+          enforceRequired={!isEdit}
+          fieldErrors={customFieldErrors}
+        />
 
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className={fap.btnSecondary} disabled={loading}>Cancel</button>

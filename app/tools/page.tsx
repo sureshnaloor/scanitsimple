@@ -17,6 +17,9 @@ import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
 
 const TOOL_PAGE_SIZE = 100;
 const TOOL_SEARCH_DEBOUNCE_MS = 400;
@@ -135,7 +138,10 @@ export default function ToolsPage() {
     }
   };
 
-  const handleEditTool = async (toolId: string, toolData: Partial<ToolData>) => {
+  const handleEditTool = async (
+    toolId: string,
+    toolData: Partial<ToolData>
+  ): Promise<string | null> => {
     try {
       const response = await fetch(`/api/tools/${toolId}`, {
         method: 'PUT',
@@ -145,12 +151,17 @@ export default function ToolsPage() {
         body: JSON.stringify(toolData),
       });
 
-      if (!response.ok) throw new Error('Failed to update tool');
-      
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return result?.error || 'Failed to update tool';
+      }
+
       await fetchTools();
       setEditingTool(null);
+      return null;
     } catch (error) {
       console.error('Error updating tool:', error);
+      return error instanceof Error ? error.message : 'Failed to update tool';
     }
   };
 
@@ -423,7 +434,10 @@ function AddToolForm({
     buttonDisabled: 'app-control cursor-not-allowed opacity-60',
   };
   const { isRequired, getMissingFields } = useFormFieldRules('tool');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('tool');
   const [formError, setFormError] = useState<string | null>(null);
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<Partial<ToolData>>({
     toolDescription: '',
@@ -441,6 +455,7 @@ function AddToolForm({
     toolCondition: '',
     toolNotes: '',
     accessories: '',
+    customFields: {},
   });
 
   const ph = (key: string, optionalText: string, requiredText?: string) => {
@@ -456,6 +471,7 @@ function AddToolForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setCustomFieldErrors({});
     const missing = getMissingFields(formData as unknown as Record<string, unknown>);
     if (missing.length > 0) {
       setFormError(
@@ -463,9 +479,18 @@ function AddToolForm({
       );
       return;
     }
+    const customCheck = validateCustomElements(formData.customFields, true);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      return;
+    }
     setSubmitting(true);
     try {
-      const errorMessage = await onSubmit(formData);
+      const errorMessage = await onSubmit({
+        ...formData,
+        customFields: customCheck.sanitized,
+      });
       if (errorMessage) {
         setFormError(errorMessage);
       }
@@ -484,7 +509,10 @@ function AddToolForm({
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 id="add-tool-title" className={`text-2xl font-bold ${modalStyles.title}`}>Add New Tool</h2>
-          <FormMandatoryFieldsButton formKey="tool" />
+          <div className="flex flex-wrap items-center gap-2">
+            <FormMandatoryFieldsButton formKey="tool" />
+            <FormAdditionalElementsButton formKey="tool" />
+          </div>
         </div>
         {formError && (
           <div
@@ -680,6 +708,17 @@ function AddToolForm({
               />
             </FormField>
           </div>
+          <DynamicFormElements
+            elements={customElements}
+            values={formData.customFields ?? {}}
+            onChange={(next) => {
+              setCustomFieldErrors({});
+              setFormError(null);
+              setFormData({ ...formData, customFields: next });
+            }}
+            enforceRequired={true}
+            fieldErrors={customFieldErrors}
+          />
           <div className="flex justify-end gap-4 pt-6">
             <button
               type="button"
@@ -703,8 +742,24 @@ function AddToolForm({
 }
 
 // Edit Tool Form Component
-function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: () => void; onSubmit: (data: Partial<ToolData>) => void }) {
-  const [formData, setFormData] = useState<Partial<ToolData>>(tool);
+function EditToolForm({
+  tool,
+  onClose,
+  onSubmit,
+}: {
+  tool: ToolData;
+  onClose: () => void;
+  onSubmit: (data: Partial<ToolData>) => Promise<string | null>;
+}) {
+  const [formData, setFormData] = useState<Partial<ToolData>>({
+    ...tool,
+    customFields: tool.customFields ?? {},
+  });
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('tool');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const modalStyles = {
     overlay: 'bg-slate-950/55 backdrop-blur-[3px]',
@@ -717,9 +772,28 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
     buttonSubmit: 'app-btn-primary',
     buttonDisabled: 'app-control cursor-not-allowed opacity-60',
   };
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    setFormError(null);
+    setCustomFieldErrors({});
+    const customCheck = validateCustomElements(formData.customFields, false);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const errorMessage = await onSubmit({
+        ...formData,
+        customFields: customCheck.sanitized,
+      });
+      if (errorMessage) {
+        setFormError(errorMessage);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -730,7 +804,18 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
         aria-labelledby="edit-tool-title"
         className={`${modalStyles.bg} rounded-3xl p-8 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl`}
       >
-        <h2 id="edit-tool-title" className={`text-2xl font-bold mb-6 ${modalStyles.title}`}>Edit Tool</h2>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="edit-tool-title" className={`text-2xl font-bold ${modalStyles.title}`}>Edit Tool</h2>
+          <FormAdditionalElementsButton formKey="tool" />
+        </div>
+        {formError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-700 dark:text-red-300"
+          >
+            {formError}
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Tool ID" htmlFor="edit-tool-id">
@@ -906,6 +991,17 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
               />
             </FormField>
           </div>
+          <DynamicFormElements
+            elements={customElements}
+            values={formData.customFields ?? {}}
+            onChange={(next) => {
+              setCustomFieldErrors({});
+              setFormError(null);
+              setFormData({ ...formData, customFields: next });
+            }}
+            enforceRequired={false}
+            fieldErrors={customFieldErrors}
+          />
           <div className="flex justify-end gap-4 pt-6">
             <button
               type="button"
@@ -916,9 +1012,10 @@ function EditToolForm({ tool, onClose, onSubmit }: { tool: ToolData; onClose: ()
             </button>
             <button
               type="submit"
+              disabled={submitting}
               className={`px-6 py-3 ${modalStyles.buttonSubmit} rounded-xl font-semibold transition-all duration-300`}
             >
-              Update Tool
+              {submitting ? 'Updating…' : 'Update Tool'}
             </button>
           </div>
         </form>

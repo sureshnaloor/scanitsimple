@@ -1,4 +1,5 @@
 // Types for Materials inventory feature
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
 
 export interface Material {
   _id?: string;
@@ -14,6 +15,7 @@ export interface Material {
   specialStock: boolean;
   remarks?: string;
   status: 'stock' | 'inventory';
+  customFields?: CustomFieldsMap;
 }
 
 export interface MaterialTransaction {

@@ -1,3 +1,5 @@
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+
 export interface ToolData {
   _id?: string;
   assetnumber: string; // 10-digit generated from ObjectId
@@ -16,6 +18,7 @@ export interface ToolData {
   toolCondition?: string;
   toolNotes?: string;
   accessories?: string;
+  customFields?: CustomFieldsMap;
   createdBy?: string;
   createdAt?: Date;
   updatedAt?: Date;

@@ -6,6 +6,7 @@ import { authOptions } from '../../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { ObjectId } from 'mongodb';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 export async function GET(
   request: NextRequest,
@@ -57,7 +58,7 @@ export async function PUT(
     }
 
     const { db } = await connectToDatabase();
-    const updateData = {
+    const updateData: Record<string, unknown> = {
       fullName: body.fullName.trim(),
       nationalId: body.nationalId?.trim() || '',
       serialNumber: body.serialNumber?.trim() || '',
@@ -69,6 +70,18 @@ export async function PUT(
       active: body.active || 'Y',
       updatedAt: new Date(),
     };
+    if (body?.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'non-user',
+        body.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+      }
+      updateData.customFields = customCheck.sanitized;
+    }
 
     const result = await db.collection('non_users').updateOne(
       { _id: new ObjectId(id) },

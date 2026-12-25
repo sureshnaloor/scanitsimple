@@ -9,6 +9,7 @@ import { createAsset, findAssets, findAssetsPage, kindFilter } from '@/lib/unifi
 import { ASSETS_COLLECTION, type AssetKind } from '@/types/unified-asset';
 import { rentalAssetFilter } from '@/lib/rental-identity';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 function parseKind(value: string | null): AssetKind {
   if (value === 'mme' || value === 'fixed' || value === 'facility' || value === 'software' || value === 'portable' || value === 'transport') {
@@ -86,7 +87,20 @@ export async function POST(request: NextRequest) {
     if (mandatoryFieldError) {
       return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
     }
-    const result = await createAsset(db, body, { actorEmail: session.user.email, sourceCollection: ASSETS_COLLECTION });
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'asset',
+      body?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+    }
+    const result = await createAsset(
+      db,
+      { ...(body && typeof body === 'object' ? body : {}), customFields: customCheck.sanitized },
+      { actorEmail: session.user.email, sourceCollection: ASSETS_COLLECTION }
+    );
     if (result.error) return apiJson({ success: false, error: result.error }, { status: result.status });
     return apiJson({ success: true, data: result.data }, { status: 201 });
   } catch (error) {

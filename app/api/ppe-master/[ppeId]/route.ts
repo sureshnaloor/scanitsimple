@@ -1,12 +1,12 @@
 export const dynamic = 'force-dynamic';
 
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { PPEMaster, PPEApiResponse } from '@/types/ppe';
-import { ObjectId } from 'mongodb';
 import { apiJson } from '@/lib/api-response';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 // GET - Fetch specific PPE master record
 export async function GET(
@@ -91,7 +91,7 @@ export async function PUT(
       );
     }
 
-    const updateData = {
+    const updateData: Record<string, unknown> = {
       ppeName,
       materialCode,
       life,
@@ -102,6 +102,18 @@ export async function PUT(
       updatedAt: new Date(),
       updatedBy: session.user.email
     };
+    if (body?.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'ppe',
+        body.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+      }
+      updateData.customFields = customCheck.sanitized;
+    }
 
     const result = await collection.updateOne(
       { ppeId },

@@ -34,6 +34,7 @@ import {
   AdjustmentsHorizontalIcon,
   DocumentArrowDownIcon,
   SparklesIcon,
+  SquaresPlusIcon,
 } from '@heroicons/react/24/outline';
 import type { ComponentType, SVGProps } from 'react';
 
@@ -228,6 +229,7 @@ export const subLinksMap: Record<NavigationSection, SidebarSubLink[]> = {
     { name: 'Locations', href: '/admin/locations', icon: BuildingOfficeIcon },
     { name: 'Custom Fields', href: '/admin/custom-fields', icon: AdjustmentsHorizontalIcon },
     { name: 'Mandatory Fields', href: '/admin/mandatory-fields', icon: ClipboardDocumentCheckIcon },
+    { name: 'Form Elements', href: '/admin/form-elements', icon: SquaresPlusIcon },
     { name: 'Logo & Company Details', href: '/admin/company-settings', icon: BuildingLibraryIcon },
   ]),
 };

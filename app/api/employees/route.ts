@@ -14,6 +14,7 @@ import {
   serializeEmployee,
 } from '@/lib/employee-schema';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 import {
   buildEmployeeDocument,
   findDuplicateIdentityDocument,
@@ -144,6 +145,16 @@ export async function POST(request: NextRequest) {
     if (mandatoryFieldError) {
       return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
     }
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'employee',
+      body?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+    }
+    employee.customFields = customCheck.sanitized;
     const locationError = await validateEmployeeLocation(db, employee);
     if (locationError) {
       return apiJson({ success: false, error: locationError }, { status: 400 });

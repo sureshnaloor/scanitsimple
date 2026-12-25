@@ -121,7 +121,11 @@ export default function ToolDetails({ tool, onUpdate }: ToolDetailsProps) {
           )
         ) : (
           <div className="px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-gray-300 min-h-[40px] flex items-center">
-            {value instanceof Date ? value.toLocaleDateString() : value || 'Not specified'}
+            {value instanceof Date
+              ? value.toLocaleDateString()
+              : value && typeof value === 'object'
+                ? JSON.stringify(value)
+                : value || 'Not specified'}
           </div>
         )}
       </div>

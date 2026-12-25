@@ -10,6 +10,10 @@ import { useAccess } from '@/lib/use-access';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
 
 interface PPEFormData {
   ppeId: string;
@@ -20,6 +24,7 @@ interface PPEFormData {
   description: string;
   category: string;
   initialStock: string;
+  customFields: CustomFieldsMap;
 }
 
 const EMPTY_PPE_FORM: PPEFormData = {
@@ -31,6 +36,7 @@ const EMPTY_PPE_FORM: PPEFormData = {
   description: '',
   category: '',
   initialStock: '',
+  customFields: {},
 };
 
 export default function PPEMasterPage() {
@@ -42,8 +48,11 @@ export default function PPEMasterPage() {
   const [activeTab, setActiveTab] = useState('list');
   const [editingPPE, setEditingPPE] = useState<PPEMaster | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState<PPEFormData>(EMPTY_PPE_FORM);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('ppe');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('ppe');
 
   const isFieldRequired = (key: keyof PPEFormData): boolean => {
     if (
@@ -302,6 +311,14 @@ export default function PPEMasterPage() {
       return;
     }
 
+    setCustomFieldErrors({});
+    const customCheck = validateCustomElements(formData.customFields, !editingPPE);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      return;
+    }
+
     try {
       const url = editingPPE ? `/api/ppe-master/${editingPPE.ppeId}` : '/api/ppe-master';
       const method = editingPPE ? 'PUT' : 'POST';
@@ -310,6 +327,7 @@ export default function PPEMasterPage() {
         ...formData,
         life: parsedLife,
         initialStock: editingPPE ? 0 : parsedInitialStock,
+        customFields: customCheck.sanitized,
       };
 
       const response = await fetch(url, {
@@ -350,7 +368,9 @@ export default function PPEMasterPage() {
       description: ppe.description || '',
       category: ppe.category || '',
       initialStock: '',
+      customFields: ppe.customFields ?? {},
     });
+    setCustomFieldErrors({});
     setActiveTab('form');
   };
 
@@ -495,7 +515,10 @@ export default function PPEMasterPage() {
                   <h2 className={`text-2xl font-bold ${styles.text}`}>
                     {editingPPE ? 'Edit PPE Record' : 'Add New PPE Record'}
                   </h2>
-                  <FormMandatoryFieldsButton formKey="ppe" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <FormMandatoryFieldsButton formKey="ppe" />
+                    <FormAdditionalElementsButton formKey="ppe" />
+                  </div>
                 </div>
                 <div className="p-6 lg:p-8">
                   {formError && (
@@ -635,6 +658,18 @@ export default function PPEMasterPage() {
                         rows={3}
                       />
                     </FormField>
+
+                    <DynamicFormElements
+                      elements={customElements}
+                      values={formData.customFields}
+                      onChange={(next) => {
+                        setCustomFieldErrors({});
+                        setFormError(null);
+                        setFormData({ ...formData, customFields: next });
+                      }}
+                      enforceRequired={!editingPPE}
+                      fieldErrors={customFieldErrors}
+                    />
 
                     <div className="flex gap-4">
                       <button

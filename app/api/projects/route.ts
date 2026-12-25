@@ -8,6 +8,7 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { ensureLocationCitySeeds } from '@/lib/locationCitySeeds';
 import { apiJson } from '@/lib/api-response';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 function normalizeName(value: unknown) {
   return String(value ?? '').trim();
@@ -107,6 +108,15 @@ export async function POST(request: NextRequest) {
     if (mandatoryFieldError) {
       return apiJson({ error: mandatoryFieldError }, { status: 400 });
     }
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'project',
+      body?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ error: customCheck.error }, { status: 400 });
+    }
 
     if (city) {
       if (!(await isDepartmentLocationCityAllowed(db, city))) {
@@ -173,6 +183,7 @@ export async function POST(request: NextRequest) {
       locationCity: city || '',
       startDate: startDate ?? null,
       endDate: endDate ?? null,
+      customFields: customCheck.sanitized,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -230,6 +241,18 @@ export async function PUT(request: NextRequest) {
     if (wbs !== undefined) updateData.wbs = wbs;
     if (status !== undefined) updateData.status = status;
     if (description !== undefined) updateData.description = description;
+    if (body?.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'project',
+        body.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ error: customCheck.error }, { status: 400 });
+      }
+      updateData.customFields = customCheck.sanitized;
+    }
 
     const pmRaw = projectManagerEmpNo;
     if (pmRaw !== undefined) {

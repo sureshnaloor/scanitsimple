@@ -7,6 +7,7 @@ import { ASSETS_COLLECTION } from '@/types/unified-asset';
 import { serializeAsset } from '@/lib/unified-assets';
 import { assetToTool, toolAssetFilter } from '@/lib/asset-tools';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 // Function to generate 10-digit asset number from ObjectId
 function generateAssetNumber(objectId: string): string {
@@ -120,6 +121,16 @@ export async function POST(request: Request) {
     if (mandatoryFieldError) {
       return apiJson({ error: mandatoryFieldError }, { status: 400 });
     }
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'tool',
+      body?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ error: customCheck.error }, { status: 400 });
+    }
+    body.customFields = customCheck.sanitized;
     
     // Generate a new ObjectId for the tool
     const objectId = new ObjectId();

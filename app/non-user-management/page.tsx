@@ -10,6 +10,9 @@ import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
 
 const CATEGORIES: NonUserCategory[] = [
   'Visitor',
@@ -49,10 +52,14 @@ function NonUserManagementContent() {
     email: '',
     category: '',
     active: 'Y',
+    customFields: {},
   });
   const [formError, setFormError] = useState<string | null>(null);
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('non-user');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('non-user');
 
   const isFieldRequired = (key: keyof NonUserFormData): boolean => {
     if (key === 'fullName') return true;
@@ -108,6 +115,13 @@ function NonUserManagementContent() {
         return;
       }
     }
+    setCustomFieldErrors({});
+    const customCheck = validateCustomElements(formData.customFields, !editingItem);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      return;
+    }
 
     try {
       setIsSubmitting(true);
@@ -117,7 +131,7 @@ function NonUserManagementContent() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, customFields: customCheck.sanitized }),
       });
 
       const data = await res.json();
@@ -136,6 +150,7 @@ function NonUserManagementContent() {
         email: '',
         category: '',
         active: 'Y',
+        customFields: {},
       });
       setEditingItem(null);
       setActiveTab('list');
@@ -159,7 +174,9 @@ function NonUserManagementContent() {
       email: item.email || '',
       category: item.category || 'Visitor',
       active: item.active || 'Y',
+      customFields: item.customFields ?? {},
     });
+    setCustomFieldErrors({});
     setActiveTab('create');
   };
 
@@ -285,6 +302,7 @@ function NonUserManagementContent() {
                     email: '',
                     category: '',
                     active: 'Y',
+                    customFields: {},
                   });
                 }
               }}
@@ -459,7 +477,10 @@ function NonUserManagementContent() {
               <h3 className="text-lg font-semibold text-accent-teal">
                 {editingItem ? 'Edit Non-User Record' : 'Create Non-User Record'}
               </h3>
-              <FormMandatoryFieldsButton formKey="non-user" />
+              <div className="flex flex-wrap items-center gap-2">
+                <FormMandatoryFieldsButton formKey="non-user" />
+                <FormAdditionalElementsButton formKey="non-user" />
+              </div>
             </div>
 
             {formError && (
@@ -605,6 +626,18 @@ function NonUserManagementContent() {
                   className="app-control w-full px-3.5 py-2 text-sm"
                 />
               </FormField>
+
+              <DynamicFormElements
+                elements={customElements}
+                values={formData.customFields ?? {}}
+                onChange={(next) => {
+                  setCustomFieldErrors({});
+                  setFormError(null);
+                  setFormData({ ...formData, customFields: next });
+                }}
+                enforceRequired={!editingItem}
+                fieldErrors={customFieldErrors}
+              />
 
               <div className="flex justify-end gap-3 pt-4">
                 <button

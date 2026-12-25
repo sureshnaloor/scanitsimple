@@ -12,6 +12,10 @@ import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
 
 const emptyForm = {
   assetnumber: '',
@@ -24,6 +28,7 @@ const emptyForm = {
   assetserialnumber: '',
   location: '',
   department: '',
+  customFields: {} as CustomFieldsMap,
 };
 
 function UnifiedAssetsPageInner() {
@@ -45,9 +50,12 @@ function UnifiedAssetsPageInner() {
   });
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const { isRequired: isAssetFieldRequired, getMissingFields: getMissingAssetFields } =
     useFormFieldRules('asset');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('asset');
 
   const assetPlaceholder = (key: string, optionalText: string, requiredText?: string) => {
     if (!isAssetFieldRequired(key)) return optionalText;
@@ -140,6 +148,7 @@ function UnifiedAssetsPageInner() {
   const createAsset = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError('');
+    setCustomFieldErrors({});
     const missing = getMissingAssetFields(form as unknown as Record<string, unknown>);
     if (missing.length > 0) {
       setFormError(
@@ -147,12 +156,18 @@ function UnifiedAssetsPageInner() {
       );
       return;
     }
+    const customCheck = validateCustomElements(form.customFields, true);
+    if (customCheck.error) {
+      setCustomFieldErrors(customCheck.fieldErrors);
+      setFormError(customCheck.error);
+      return;
+    }
     setSaving(true);
     try {
       const response = await fetch('/api/unified-assets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, customFields: customCheck.sanitized }),
       });
       const result = await response.json();
       if (!result.success) {
@@ -235,7 +250,10 @@ function UnifiedAssetsPageInner() {
                 <p className="text-xs text-text-muted">
                   Fields marked with <span className="app-form-required">*</span> are mandatory when creating a new asset.
                 </p>
-                <FormMandatoryFieldsButton formKey="asset" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <FormMandatoryFieldsButton formKey="asset" />
+                  <FormAdditionalElementsButton formKey="asset" />
+                </div>
               </div>
               {formError && (
                 <div
@@ -330,6 +348,17 @@ function UnifiedAssetsPageInner() {
                   />
                 </FormField>
               </div>
+              <DynamicFormElements
+                elements={customElements}
+                values={form.customFields}
+                onChange={(next) => {
+                  setCustomFieldErrors({});
+                  setFormError('');
+                  setForm({ ...form, customFields: next });
+                }}
+                enforceRequired={true}
+                fieldErrors={customFieldErrors}
+              />
               <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                 <label className="flex items-center gap-3 text-sm font-medium text-text-primary">
                   <input type="checkbox" checked={form.isMme} onChange={(e) => setForm({ ...form, isMme: e.target.checked })} />

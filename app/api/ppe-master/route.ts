@@ -7,6 +7,7 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PPEMaster, PPEMasterInsert, PPETransactionInsert, PPEStockBalanceInsert, PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 // GET - Fetch all PPE master records
 export async function GET(request: NextRequest) {
@@ -117,6 +118,15 @@ export async function POST(request: NextRequest) {
     if (mandatoryFieldError) {
       return apiJson({ success: false, error: mandatoryFieldError }, { status: 400 });
     }
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'ppe',
+      body?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ success: false, error: customCheck.error }, { status: 400 });
+    }
     const collection = db.collection('ppe-master');
 
     // Check if PPE ID already exists
@@ -137,6 +147,7 @@ export async function POST(request: NextRequest) {
       description,
       category,
       isActive: true,
+      customFields: customCheck.sanitized,
       createdAt: new Date(),
       createdBy: session.user!.email!
     };

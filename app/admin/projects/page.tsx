@@ -9,6 +9,10 @@ import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 import { FormField } from '@/components/ui/form-field';
 import { useFormFieldRules } from '@/lib/use-form-field-rules';
 import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryFieldsEditor';
+import { useFormCustomElements } from '@/lib/use-form-custom-elements';
+import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
+import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import type { CustomFieldsMap } from '@/lib/form-custom-elements';
 
 interface Project {
   _id: string;
@@ -22,6 +26,7 @@ interface Project {
   locationCity?: string;
   startDate?: string | Date;
   endDate?: string | Date;
+  customFields?: CustomFieldsMap;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -63,6 +68,7 @@ const emptyForm = () => ({
   locationCity: '',
   startDate: '',
   endDate: '',
+  customFields: {} as CustomFieldsMap,
 });
 
 export default function ProjectsManagement() {
@@ -93,6 +99,9 @@ export default function ProjectsManagement() {
 
   const styles = adminPageStyles;
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('project');
+  const { elements: customElements, validateValues: validateCustomElements } =
+    useFormCustomElements('project');
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
 
   const isFieldRequired = (key: string): boolean => {
     if (key === 'projectname' || key === 'wbs' || key === 'status') return true;
@@ -175,6 +184,13 @@ export default function ProjectsManagement() {
           return;
         }
       }
+      setCustomFieldErrors({});
+      const customCheck = validateCustomElements(formData.customFields, !editingProject);
+      if (customCheck.error) {
+        setCustomFieldErrors(customCheck.fieldErrors);
+        setError(customCheck.error);
+        return;
+      }
 
       const method = editingProject ? 'PUT' : 'POST';
       const body: Record<string, unknown> = editingProject
@@ -189,6 +205,7 @@ export default function ProjectsManagement() {
             locationCity: formData.locationCity.trim(),
             startDate: formData.startDate ? formData.startDate : null,
             endDate: formData.endDate ? formData.endDate : null,
+            customFields: customCheck.sanitized,
           }
         : {
             projectname: formData.projectname.trim(),
@@ -200,6 +217,7 @@ export default function ProjectsManagement() {
             locationCity: formData.locationCity.trim() || undefined,
             startDate: formData.startDate || undefined,
             endDate: formData.endDate || undefined,
+            customFields: customCheck.sanitized,
           };
 
       const response = await fetch('/api/projects', {
@@ -254,13 +272,16 @@ export default function ProjectsManagement() {
       locationCity: project.locationCity ?? '',
       startDate: toDateInputValue(project.startDate),
       endDate: toDateInputValue(project.endDate),
+      customFields: project.customFields ?? {},
     });
+    setCustomFieldErrors({});
     setShowForm(true);
   };
 
   const resetForm = () => {
     setFormData(emptyForm());
     setEditingProject(null);
+    setCustomFieldErrors({});
     setShowForm(false);
   };
 
@@ -549,7 +570,10 @@ export default function ProjectsManagement() {
               <h2 className={`${styles.text} text-2xl font-bold`}>
                 {editingProject ? 'Edit Project' : 'Create New Project'}
               </h2>
-              <FormMandatoryFieldsButton formKey="project" />
+              <div className="flex flex-wrap items-center gap-2">
+                <FormMandatoryFieldsButton formKey="project" />
+                <FormAdditionalElementsButton formKey="project" />
+              </div>
             </div>
             <form onSubmit={handleAddOrUpdate} noValidate={!editingProject} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -706,6 +730,18 @@ export default function ProjectsManagement() {
                   rows={3}
                 />
               </FormField>
+
+              <DynamicFormElements
+                elements={customElements}
+                values={formData.customFields}
+                onChange={(next) => {
+                  setCustomFieldErrors({});
+                  setError(null);
+                  setFormData({ ...formData, customFields: next });
+                }}
+                enforceRequired={!editingProject}
+                fieldErrors={customFieldErrors}
+              />
 
               <div className="flex gap-3 pt-4">
                 <button

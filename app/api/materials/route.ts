@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
+import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
 
 const COLLECTION = 'materials';
 
@@ -36,6 +37,15 @@ export async function POST(req: Request) {
     if (mandatoryFieldError) {
       return apiJson({ error: mandatoryFieldError }, { status: 400 });
     }
+    const customCheck = await validateAndSanitizeCustomFields(
+      db,
+      'material',
+      data?.customFields,
+      { enforceRequired: true }
+    );
+    if (customCheck.error) {
+      return apiJson({ error: customCheck.error }, { status: 400 });
+    }
 
     // Check for duplicate code
     const existing = await db.collection(COLLECTION).findOne({ code: data.code });
@@ -56,6 +66,7 @@ export async function POST(req: Request) {
       specialStock: Boolean(data.specialStock),
       remarks: String(data.remarks || '').trim(),
       status: data.status === 'inventory' ? 'inventory' : 'stock',
+      customFields: customCheck.sanitized,
       createdAt: new Date(),
     };
 
@@ -76,6 +87,18 @@ export async function PUT(req: Request) {
 
     const { db } = await connectToDatabase();
     const { _id, ...updateFields } = data;
+    if (updateFields.customFields !== undefined) {
+      const customCheck = await validateAndSanitizeCustomFields(
+        db,
+        'material',
+        updateFields.customFields,
+        { enforceRequired: false }
+      );
+      if (customCheck.error) {
+        return apiJson({ error: customCheck.error }, { status: 400 });
+      }
+      updateFields.customFields = customCheck.sanitized;
+    }
     const result = await db.collection(COLLECTION).updateOne(
       { _id: new ObjectId(_id) },
       { $set: { ...updateFields, updatedAt: new Date() } }
