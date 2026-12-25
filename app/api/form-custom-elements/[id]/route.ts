@@ -64,6 +64,8 @@ export async function PUT(
         $set: {
           label: data.label,
           type: data.type,
+          placement: data.placement,
+          targetSection: data.targetSection,
           placeholder: data.placeholder,
           options: data.options,
           toggleOnLabel: data.toggleOnLabel,

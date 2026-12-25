@@ -15,7 +15,9 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 const emptyForm = {
   assetnumber: '',
@@ -29,6 +31,7 @@ const emptyForm = {
   location: '',
   department: '',
   customFields: {} as CustomFieldsMap,
+  customSections: {} as CustomSectionsMap,
 };
 
 function UnifiedAssetsPageInner() {
@@ -49,13 +52,23 @@ function UnifiedAssetsPageInner() {
     id: 0, controller: null, pending: false,
   });
   const [form, setForm] = useState(emptyForm);
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState('');
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [saving, setSaving] = useState(false);
   const { isRequired: isAssetFieldRequired, getMissingFields: getMissingAssetFields } =
     useFormFieldRules('asset');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('asset');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('asset');
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   const assetPlaceholder = (key: string, optionalText: string, requiredText?: string) => {
     if (!isAssetFieldRequired(key)) return optionalText;
@@ -149,8 +162,10 @@ function UnifiedAssetsPageInner() {
     event.preventDefault();
     setFormError('');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const missing = getMissingAssetFields(form as unknown as Record<string, unknown>);
     if (missing.length > 0) {
+      setActiveSection('main');
       setFormError(
         `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
       );
@@ -158,8 +173,17 @@ function UnifiedAssetsPageInner() {
     }
     const customCheck = validateCustomElements(form.customFields, true);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
+      return;
+    }
+    const sectionsCheck = validateCustomSections(form.customSections, true);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
       return;
     }
     setSaving(true);
@@ -167,7 +191,11 @@ function UnifiedAssetsPageInner() {
       const response = await fetch('/api/unified-assets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, customFields: customCheck.sanitized }),
+        body: JSON.stringify({
+          ...form,
+          customFields: customCheck.sanitized,
+          customSections: sectionsCheck.sanitized,
+        }),
       });
       const result = await response.json();
       if (!result.success) {
@@ -175,6 +203,7 @@ function UnifiedAssetsPageInner() {
         return;
       }
       setForm(emptyForm);
+      setActiveSection('main');
       await load();
     } finally {
       setSaving(false);
@@ -263,6 +292,34 @@ function UnifiedAssetsPageInner() {
                   {formError}
                 </div>
               )}
+              <FormSectionTabs
+                mainLabel="Asset Details"
+                sections={customSections}
+                activeTab={activeSection}
+                onTabChange={setActiveSection}
+                sectionValues={form.customSections}
+              />
+              {activeCustomSection ? (
+                <DynamicSectionPanel
+                  section={activeCustomSection}
+                  elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+                  value={form.customSections[activeCustomSection.sectionKey]}
+                  onChange={(nextVal) => {
+                    setCustomSectionErrors({});
+                    setFormError('');
+                    setForm({
+                      ...form,
+                      customSections: {
+                        ...form.customSections,
+                        [activeCustomSection.sectionKey]: nextVal,
+                      },
+                    });
+                  }}
+                  enforceRequired={true}
+                  fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+                />
+              ) : (
+                <>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <FormField label="Asset Number" htmlFor="asset-number" required>
                   <input
@@ -349,7 +406,7 @@ function UnifiedAssetsPageInner() {
                 </FormField>
               </div>
               <DynamicFormElements
-                elements={customElements}
+                elements={existingElements}
                 values={form.customFields}
                 onChange={(next) => {
                   setCustomFieldErrors({});
@@ -359,6 +416,8 @@ function UnifiedAssetsPageInner() {
                 enforceRequired={true}
                 fieldErrors={customFieldErrors}
               />
+                </>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                 <label className="flex items-center gap-3 text-sm font-medium text-text-primary">
                   <input type="checkbox" checked={form.isMme} onChange={(e) => setForm({ ...form, isMme: e.target.checked })} />

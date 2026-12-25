@@ -7,7 +7,10 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
 import { serializeEmployee } from '@/lib/employee-schema';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 import {
   buildEmployeeDocument,
   findDuplicateIdentityDocument,
@@ -86,6 +89,18 @@ export async function PUT(
         return apiJson({ success: false, error: customCheck.error }, { status: 400 });
       }
       employee.customFields = customCheck.sanitized;
+    }
+    if (body?.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'employee',
+        body.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ success: false, error: sectionsCheck.error }, { status: 400 });
+      }
+      employee.customSections = sectionsCheck.sanitized;
     }
 
     const locationError = await validateEmployeeLocation(

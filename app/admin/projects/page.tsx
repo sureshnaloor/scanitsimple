@@ -12,7 +12,9 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 interface Project {
   _id: string;
@@ -27,6 +29,7 @@ interface Project {
   startDate?: string | Date;
   endDate?: string | Date;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -69,6 +72,7 @@ const emptyForm = () => ({
   startDate: '',
   endDate: '',
   customFields: {} as CustomFieldsMap,
+  customSections: {} as CustomSectionsMap,
 });
 
 export default function ProjectsManagement() {
@@ -99,9 +103,19 @@ export default function ProjectsManagement() {
 
   const styles = adminPageStyles;
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('project');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('project');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('project');
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   const isFieldRequired = (key: string): boolean => {
     if (key === 'projectname' || key === 'wbs' || key === 'status') return true;
@@ -178,6 +192,7 @@ export default function ProjectsManagement() {
       if (!editingProject) {
         const missing = getMissingFields(formData as unknown as Record<string, unknown>);
         if (missing.length > 0) {
+          setActiveSection('main');
           setError(
             `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
           );
@@ -185,10 +200,20 @@ export default function ProjectsManagement() {
         }
       }
       setCustomFieldErrors({});
+      setCustomSectionErrors({});
       const customCheck = validateCustomElements(formData.customFields, !editingProject);
       if (customCheck.error) {
+        setActiveSection('main');
         setCustomFieldErrors(customCheck.fieldErrors);
         setError(customCheck.error);
+        return;
+      }
+      const sectionsCheck = validateCustomSections(formData.customSections, !editingProject);
+      if (sectionsCheck.error) {
+        setCustomSectionErrors(sectionsCheck.sectionErrors);
+        setError(sectionsCheck.error);
+        const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+        if (firstErrSec) setActiveSection(firstErrSec);
         return;
       }
 
@@ -206,6 +231,7 @@ export default function ProjectsManagement() {
             startDate: formData.startDate ? formData.startDate : null,
             endDate: formData.endDate ? formData.endDate : null,
             customFields: customCheck.sanitized,
+            customSections: sectionsCheck.sanitized,
           }
         : {
             projectname: formData.projectname.trim(),
@@ -218,6 +244,7 @@ export default function ProjectsManagement() {
             startDate: formData.startDate || undefined,
             endDate: formData.endDate || undefined,
             customFields: customCheck.sanitized,
+            customSections: sectionsCheck.sanitized,
           };
 
       const response = await fetch('/api/projects', {
@@ -273,15 +300,20 @@ export default function ProjectsManagement() {
       startDate: toDateInputValue(project.startDate),
       endDate: toDateInputValue(project.endDate),
       customFields: project.customFields ?? {},
+      customSections: project.customSections ?? {},
     });
+    setActiveSection('main');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     setShowForm(true);
   };
 
   const resetForm = () => {
     setFormData(emptyForm());
     setEditingProject(null);
+    setActiveSection('main');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     setShowForm(false);
   };
 
@@ -576,6 +608,34 @@ export default function ProjectsManagement() {
               </div>
             </div>
             <form onSubmit={handleAddOrUpdate} noValidate={!editingProject} className="space-y-4">
+              <FormSectionTabs
+                mainLabel="Project Details"
+                sections={customSections}
+                activeTab={activeSection}
+                onTabChange={setActiveSection}
+                sectionValues={formData.customSections}
+              />
+              {activeCustomSection ? (
+                <DynamicSectionPanel
+                  section={activeCustomSection}
+                  elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+                  value={formData.customSections[activeCustomSection.sectionKey]}
+                  onChange={(nextVal) => {
+                    setCustomSectionErrors({});
+                    setError(null);
+                    setFormData({
+                      ...formData,
+                      customSections: {
+                        ...formData.customSections,
+                        [activeCustomSection.sectionKey]: nextVal,
+                      },
+                    });
+                  }}
+                  enforceRequired={!editingProject}
+                  fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+                />
+              ) : (
+                <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField label="Project Name" htmlFor="project-name" required>
                   <input
@@ -732,7 +792,7 @@ export default function ProjectsManagement() {
               </FormField>
 
               <DynamicFormElements
-                elements={customElements}
+                elements={existingElements}
                 values={formData.customFields}
                 onChange={(next) => {
                   setCustomFieldErrors({});
@@ -742,6 +802,8 @@ export default function ProjectsManagement() {
                 enforceRequired={!editingProject}
                 fieldErrors={customFieldErrors}
               />
+                </>
+              )}
 
               <div className="flex gap-3 pt-4">
                 <button

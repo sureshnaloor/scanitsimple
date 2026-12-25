@@ -10,6 +10,8 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
 import type { Material } from '@/types/material';
 
 interface MaterialFormProps {
@@ -23,13 +25,26 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
   const { show } = useToast();
   const isEdit = Boolean(initial?._id);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('material');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('material');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('material');
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState<string | null>(null);
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [material, setMaterial] = useState<Material>(
     initial
-      ? { ...initial, customFields: initial.customFields ?? {} }
+      ? {
+          ...initial,
+          customFields: initial.customFields ?? {},
+          customSections: initial.customSections ?? {},
+        }
       : {
           code: '',
           description: '',
@@ -44,8 +59,10 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
           remarks: '',
           status: 'stock',
           customFields: {},
+          customSections: {},
         }
   );
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   const isFieldRequired = (key: string): boolean => {
     if (key === 'code' || key === 'description') return true;
@@ -79,6 +96,7 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
     if (!isEdit) {
       const missing = getMissingFields(material as unknown as Record<string, unknown>);
       if (missing.length > 0) {
+        setActiveSection('main');
         const msg = `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`;
         setFormError(msg);
         show({ title: 'Validation', description: msg });
@@ -86,14 +104,29 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
       }
     }
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const customCheck = validateCustomElements(material.customFields, !isEdit);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
       show({ title: 'Validation', description: customCheck.error });
       return;
     }
-    onSubmit({ ...material, customFields: customCheck.sanitized });
+    const sectionsCheck = validateCustomSections(material.customSections, !isEdit);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      show({ title: 'Validation', description: sectionsCheck.error });
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
+      return;
+    }
+    onSubmit({
+      ...material,
+      customFields: customCheck.sanitized,
+      customSections: sectionsCheck.sanitized,
+    });
   };
 
   return (
@@ -125,6 +158,35 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
           </div>
         )}
 
+        <FormSectionTabs
+          mainLabel="Material Details"
+          sections={customSections}
+          activeTab={activeSection}
+          onTabChange={setActiveSection}
+          sectionValues={material.customSections ?? {}}
+        />
+
+        {activeCustomSection ? (
+          <DynamicSectionPanel
+            section={activeCustomSection}
+            elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+            value={material.customSections?.[activeCustomSection.sectionKey]}
+            onChange={(nextVal) => {
+              setCustomSectionErrors({});
+              setFormError(null);
+              setMaterial((prev) => ({
+                ...prev,
+                customSections: {
+                  ...(prev.customSections ?? {}),
+                  [activeCustomSection.sectionKey]: nextVal,
+                },
+              }));
+            }}
+            enforceRequired={!isEdit}
+            fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+          />
+        ) : (
+          <>
         <fieldset className="border border-primary-light rounded-xl p-4">
           <legend className="app-form-label !mb-0 px-2">Material Details</legend>
           <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -264,7 +326,7 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
         </fieldset>
 
         <DynamicFormElements
-          elements={customElements}
+          elements={existingElements}
           values={material.customFields ?? {}}
           onChange={(next) => {
             setCustomFieldErrors({});
@@ -274,6 +336,8 @@ export default function MaterialForm({ initial, onClose, onSubmit, loading }: Ma
           enforceRequired={!isEdit}
           fieldErrors={customFieldErrors}
         />
+          </>
+        )}
 
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className={fap.btnSecondary} disabled={loading}>Cancel</button>

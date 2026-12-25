@@ -70,10 +70,15 @@ export async function POST(request: Request) {
     const { db } = await connectToDatabase();
     const collection = db.collection(FORM_CUSTOM_ELEMENTS_COLLECTION);
 
-    const existing = await collection.findOne({ formKey: data.formKey, key: data.key });
+    const existing = await collection.findOne({
+      formKey: data.formKey,
+      placement: data.placement,
+      targetSection: data.targetSection,
+      key: data.key,
+    });
     if (existing) {
       return apiJson(
-        { success: false, error: `An element with key "${data.key}" already exists on this form` },
+        { success: false, error: `An element with key "${data.key}" already exists in this section` },
         { status: 409 }
       );
     }

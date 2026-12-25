@@ -8,7 +8,10 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/auth';
 import { ensureLocationCitySeeds } from '@/lib/locationCitySeeds';
 import { apiJson } from '@/lib/api-response';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 function normalizeName(value: unknown) {
   return String(value ?? '').trim();
@@ -117,6 +120,15 @@ export async function POST(request: NextRequest) {
     if (customCheck.error) {
       return apiJson({ error: customCheck.error }, { status: 400 });
     }
+    const sectionsCheck = await validateAndSanitizeCustomSections(
+      db,
+      'project',
+      body?.customSections,
+      { enforceRequired: true }
+    );
+    if (sectionsCheck.error) {
+      return apiJson({ error: sectionsCheck.error }, { status: 400 });
+    }
 
     if (city) {
       if (!(await isDepartmentLocationCityAllowed(db, city))) {
@@ -184,6 +196,7 @@ export async function POST(request: NextRequest) {
       startDate: startDate ?? null,
       endDate: endDate ?? null,
       customFields: customCheck.sanitized,
+      customSections: sectionsCheck.sanitized,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -252,6 +265,18 @@ export async function PUT(request: NextRequest) {
         return apiJson({ error: customCheck.error }, { status: 400 });
       }
       updateData.customFields = customCheck.sanitized;
+    }
+    if (body?.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'project',
+        body.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ error: sectionsCheck.error }, { status: 400 });
+      }
+      updateData.customSections = sectionsCheck.sanitized;
     }
 
     const pmRaw = projectManagerEmpNo;

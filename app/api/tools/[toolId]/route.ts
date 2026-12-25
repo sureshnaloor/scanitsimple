@@ -3,7 +3,10 @@ import { apiGuestJson, apiJson } from '@/lib/api-response';
 import { ASSETS_COLLECTION } from '@/types/unified-asset';
 import { serializeAsset } from '@/lib/unified-assets';
 import { assetToTool } from '@/lib/asset-tools';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 export async function GET(
   request: Request,
@@ -80,6 +83,18 @@ export async function PUT(
         return apiJson({ error: customCheck.error }, { status: 400 });
       }
       updateFields.customFields = customCheck.sanitized;
+    }
+    if (updateFields.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'tool',
+        updateFields.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ error: sectionsCheck.error }, { status: 400 });
+      }
+      updateFields.customSections = sectionsCheck.sanitized;
     }
     updateFields.updatedAt = new Date();
 

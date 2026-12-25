@@ -16,6 +16,8 @@ interface DynamicFormElementsProps {
   enforceRequired: boolean;
   fieldErrors?: Record<string, string>;
   title?: string;
+  /** When true, renders only the 2-column grid without an outer card wrapper. */
+  bare?: boolean;
   className?: string;
 }
 
@@ -26,6 +28,7 @@ export function DynamicFormElements({
   enforceRequired,
   fieldErrors = {},
   title = 'Additional Fields',
+  bare = false,
   className = '',
 }: DynamicFormElementsProps) {
   const idPrefix = useId();
@@ -37,18 +40,8 @@ export function DynamicFormElements({
     onChange({ ...values, [key]: val });
   };
 
-  return (
-    <div
-      className={`rounded-2xl border border-primary-light bg-primary-slate/35 p-4 md:p-5 ${className}`}
-    >
-      <div className="mb-4">
-        <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
-        <p className="mt-0.5 text-xs text-text-muted">
-          Admin-defined form elements for this record.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+  const grid = (
+    <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${bare ? className : ''}`}>
         {activeElements.map((el) => {
           const inputId = `${idPrefix}-${el.key}`;
           const isRequired = enforceRequired && Boolean(el.validation?.required);
@@ -322,6 +315,21 @@ export function DynamicFormElements({
           );
         })}
       </div>
+  );
+
+  if (bare) return grid;
+
+  return (
+    <div
+      className={`rounded-2xl border border-primary-light bg-primary-slate/35 p-4 md:p-5 ${className}`}
+    >
+      <div className="mb-4">
+        <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
+        <p className="mt-0.5 text-xs text-text-muted">
+          Admin-defined form elements for this record.
+        </p>
+      </div>
+      {grid}
     </div>
   );
 }

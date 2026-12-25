@@ -1,5 +1,5 @@
 // PPE Master Data Types
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 export interface PPEMaster {
   _id?: string;
@@ -12,6 +12,7 @@ export interface PPEMaster {
   category?: string;
   isActive: boolean;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   createdAt: Date;
   createdBy: string;
   updatedAt?: Date;
@@ -29,6 +30,7 @@ export interface PPEMasterInsert {
   category?: string;
   isActive: boolean;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   createdAt: Date;
   createdBy: string;
   updatedAt?: Date;

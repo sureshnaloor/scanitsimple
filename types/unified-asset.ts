@@ -109,7 +109,7 @@ export interface AssetCurrentCustody {
   sourceId?: string;
 }
 
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 export interface UnifiedAsset {
   _id?: string;
@@ -138,6 +138,7 @@ export interface UnifiedAsset {
   categoryIds: string[];
   attributes: Record<string, unknown>;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   calibration: AssetCalibrationState;
   currentCalibration: AssetCurrentCalibration | null;
   currentCustody: AssetCurrentCustody | null;

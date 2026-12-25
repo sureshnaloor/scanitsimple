@@ -3,7 +3,10 @@ import { ObjectId } from 'mongodb';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 const COLLECTION = 'materials';
 
@@ -46,6 +49,15 @@ export async function POST(req: Request) {
     if (customCheck.error) {
       return apiJson({ error: customCheck.error }, { status: 400 });
     }
+    const sectionsCheck = await validateAndSanitizeCustomSections(
+      db,
+      'material',
+      data?.customSections,
+      { enforceRequired: true }
+    );
+    if (sectionsCheck.error) {
+      return apiJson({ error: sectionsCheck.error }, { status: 400 });
+    }
 
     // Check for duplicate code
     const existing = await db.collection(COLLECTION).findOne({ code: data.code });
@@ -67,6 +79,7 @@ export async function POST(req: Request) {
       remarks: String(data.remarks || '').trim(),
       status: data.status === 'inventory' ? 'inventory' : 'stock',
       customFields: customCheck.sanitized,
+      customSections: sectionsCheck.sanitized,
       createdAt: new Date(),
     };
 
@@ -98,6 +111,18 @@ export async function PUT(req: Request) {
         return apiJson({ error: customCheck.error }, { status: 400 });
       }
       updateFields.customFields = customCheck.sanitized;
+    }
+    if (updateFields.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'material',
+        updateFields.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ error: sectionsCheck.error }, { status: 400 });
+      }
+      updateFields.customSections = sectionsCheck.sanitized;
     }
     const result = await db.collection(COLLECTION).updateOne(
       { _id: new ObjectId(_id) },

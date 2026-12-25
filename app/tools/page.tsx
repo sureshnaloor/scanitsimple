@@ -20,6 +20,8 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
 
 const TOOL_PAGE_SIZE = 100;
 const TOOL_SEARCH_DEBOUNCE_MS = 400;
@@ -434,10 +436,19 @@ function AddToolForm({
     buttonDisabled: 'app-control cursor-not-allowed opacity-60',
   };
   const { isRequired, getMissingFields } = useFormFieldRules('tool');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('tool');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('tool');
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState<string | null>(null);
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<Partial<ToolData>>({
     toolDescription: '',
@@ -456,6 +467,7 @@ function AddToolForm({
     toolNotes: '',
     accessories: '',
     customFields: {},
+    customSections: {},
   });
 
   const ph = (key: string, optionalText: string, requiredText?: string) => {
@@ -472,8 +484,10 @@ function AddToolForm({
     e.preventDefault();
     setFormError(null);
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const missing = getMissingFields(formData as unknown as Record<string, unknown>);
     if (missing.length > 0) {
+      setActiveSection('main');
       setFormError(
         `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
       );
@@ -481,8 +495,17 @@ function AddToolForm({
     }
     const customCheck = validateCustomElements(formData.customFields, true);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
+      return;
+    }
+    const sectionsCheck = validateCustomSections(formData.customSections, true);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
       return;
     }
     setSubmitting(true);
@@ -490,6 +513,7 @@ function AddToolForm({
       const errorMessage = await onSubmit({
         ...formData,
         customFields: customCheck.sanitized,
+        customSections: sectionsCheck.sanitized,
       });
       if (errorMessage) {
         setFormError(errorMessage);
@@ -498,6 +522,8 @@ function AddToolForm({
       setSubmitting(false);
     }
   };
+
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   return (
     <div className={`fixed inset-0 ${modalStyles.overlay} flex items-center justify-center z-50 p-4`}>
@@ -523,6 +549,34 @@ function AddToolForm({
           </div>
         )}
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <FormSectionTabs
+            mainLabel="Tool Details"
+            sections={customSections}
+            activeTab={activeSection}
+            onTabChange={setActiveSection}
+            sectionValues={formData.customSections ?? {}}
+          />
+          {activeCustomSection ? (
+            <DynamicSectionPanel
+              section={activeCustomSection}
+              elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+              value={formData.customSections?.[activeCustomSection.sectionKey]}
+              onChange={(nextVal) => {
+                setCustomSectionErrors({});
+                setFormError(null);
+                setFormData({
+                  ...formData,
+                  customSections: {
+                    ...(formData.customSections ?? {}),
+                    [activeCustomSection.sectionKey]: nextVal,
+                  },
+                });
+              }}
+              enforceRequired={true}
+              fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+            />
+          ) : (
+            <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Tool Description" htmlFor="add-tool-description" required>
               <input
@@ -709,7 +763,7 @@ function AddToolForm({
             </FormField>
           </div>
           <DynamicFormElements
-            elements={customElements}
+            elements={existingElements}
             values={formData.customFields ?? {}}
             onChange={(next) => {
               setCustomFieldErrors({});
@@ -719,6 +773,8 @@ function AddToolForm({
             enforceRequired={true}
             fieldErrors={customFieldErrors}
           />
+            </>
+          )}
           <div className="flex justify-end gap-4 pt-6">
             <button
               type="button"
@@ -754,11 +810,21 @@ function EditToolForm({
   const [formData, setFormData] = useState<Partial<ToolData>>({
     ...tool,
     customFields: tool.customFields ?? {},
+    customSections: tool.customSections ?? {},
   });
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('tool');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('tool');
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState<string | null>(null);
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [submitting, setSubmitting] = useState(false);
 
   const modalStyles = {
@@ -776,10 +842,20 @@ function EditToolForm({
     e.preventDefault();
     setFormError(null);
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const customCheck = validateCustomElements(formData.customFields, false);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
+      return;
+    }
+    const sectionsCheck = validateCustomSections(formData.customSections, false);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
       return;
     }
     setSubmitting(true);
@@ -787,6 +863,7 @@ function EditToolForm({
       const errorMessage = await onSubmit({
         ...formData,
         customFields: customCheck.sanitized,
+        customSections: sectionsCheck.sanitized,
       });
       if (errorMessage) {
         setFormError(errorMessage);
@@ -795,6 +872,8 @@ function EditToolForm({
       setSubmitting(false);
     }
   };
+
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   return (
     <div className={`fixed inset-0 ${modalStyles.overlay} flex items-center justify-center z-50 p-4`}>
@@ -817,6 +896,34 @@ function EditToolForm({
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
+          <FormSectionTabs
+            mainLabel="Tool Details"
+            sections={customSections}
+            activeTab={activeSection}
+            onTabChange={setActiveSection}
+            sectionValues={formData.customSections ?? {}}
+          />
+          {activeCustomSection ? (
+            <DynamicSectionPanel
+              section={activeCustomSection}
+              elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+              value={formData.customSections?.[activeCustomSection.sectionKey]}
+              onChange={(nextVal) => {
+                setCustomSectionErrors({});
+                setFormError(null);
+                setFormData({
+                  ...formData,
+                  customSections: {
+                    ...(formData.customSections ?? {}),
+                    [activeCustomSection.sectionKey]: nextVal,
+                  },
+                });
+              }}
+              enforceRequired={false}
+              fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+            />
+          ) : (
+            <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField label="Tool ID" htmlFor="edit-tool-id">
               <input
@@ -992,7 +1099,7 @@ function EditToolForm({
             </FormField>
           </div>
           <DynamicFormElements
-            elements={customElements}
+            elements={existingElements}
             values={formData.customFields ?? {}}
             onChange={(next) => {
               setCustomFieldErrors({});
@@ -1002,6 +1109,8 @@ function EditToolForm({
             enforceRequired={false}
             fieldErrors={customFieldErrors}
           />
+            </>
+          )}
           <div className="flex justify-end gap-4 pt-6">
             <button
               type="button"

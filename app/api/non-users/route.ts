@@ -7,7 +7,10 @@ import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { NonUser } from '@/types/non-user';
 import { validateRequiredFieldsForCreate } from '@/lib/form-field-rules-server';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 export async function GET(request: NextRequest) {
   try {
@@ -101,6 +104,15 @@ export async function POST(request: NextRequest) {
     if (customCheck.error) {
       return apiJson({ success: false, error: customCheck.error }, { status: 400 });
     }
+    const sectionsCheck = await validateAndSanitizeCustomSections(
+      db,
+      'non-user',
+      body?.customSections,
+      { enforceRequired: true }
+    );
+    if (sectionsCheck.error) {
+      return apiJson({ success: false, error: sectionsCheck.error }, { status: 400 });
+    }
     const collection = db.collection('non_users');
 
     const now = new Date();
@@ -115,6 +127,7 @@ export async function POST(request: NextRequest) {
       category: body.category?.trim() || 'Visitor',
       active: body.active || 'Y',
       customFields: customCheck.sanitized,
+      customSections: sectionsCheck.sanitized,
       createdAt: now,
       updatedAt: now,
     };

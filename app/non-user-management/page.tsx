@@ -13,6 +13,8 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
 
 const CATEGORIES: NonUserCategory[] = [
   'Visitor',
@@ -53,13 +55,24 @@ function NonUserManagementContent() {
     category: '',
     active: 'Y',
     customFields: {},
+    customSections: {},
   });
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState<string | null>(null);
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('non-user');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('non-user');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('non-user');
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   const isFieldRequired = (key: keyof NonUserFormData): boolean => {
     if (key === 'fullName') return true;
@@ -109,6 +122,7 @@ function NonUserManagementContent() {
     if (!editingItem) {
       const missing = getMissingFields(formData as unknown as Record<string, unknown>);
       if (missing.length > 0) {
+        setActiveSection('main');
         setFormError(
           `Please fill in all mandatory fields: ${missing.map((field) => field.label).join(', ')}`
         );
@@ -116,10 +130,20 @@ function NonUserManagementContent() {
       }
     }
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const customCheck = validateCustomElements(formData.customFields, !editingItem);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
+      return;
+    }
+    const sectionsCheck = validateCustomSections(formData.customSections, !editingItem);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
       return;
     }
 
@@ -131,7 +155,11 @@ function NonUserManagementContent() {
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, customFields: customCheck.sanitized }),
+        body: JSON.stringify({
+          ...formData,
+          customFields: customCheck.sanitized,
+          customSections: sectionsCheck.sanitized,
+        }),
       });
 
       const data = await res.json();
@@ -151,7 +179,9 @@ function NonUserManagementContent() {
         category: '',
         active: 'Y',
         customFields: {},
+        customSections: {},
       });
+      setActiveSection('main');
       setEditingItem(null);
       setActiveTab('list');
       fetchNonUsers();
@@ -175,8 +205,11 @@ function NonUserManagementContent() {
       category: item.category || 'Visitor',
       active: item.active || 'Y',
       customFields: item.customFields ?? {},
+      customSections: item.customSections ?? {},
     });
+    setActiveSection('main');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     setActiveTab('create');
   };
 
@@ -303,7 +336,9 @@ function NonUserManagementContent() {
                     category: '',
                     active: 'Y',
                     customFields: {},
+                    customSections: {},
                   });
+                  setActiveSection('main');
                 }
               }}
               className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
@@ -493,6 +528,34 @@ function NonUserManagementContent() {
             )}
 
             <form onSubmit={handleCreateOrUpdate} noValidate={!editingItem} className="space-y-4">
+              <FormSectionTabs
+                mainLabel="Non-User Details"
+                sections={customSections}
+                activeTab={activeSection}
+                onTabChange={setActiveSection}
+                sectionValues={formData.customSections ?? {}}
+              />
+              {activeCustomSection ? (
+                <DynamicSectionPanel
+                  section={activeCustomSection}
+                  elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+                  value={formData.customSections?.[activeCustomSection.sectionKey]}
+                  onChange={(nextVal) => {
+                    setCustomSectionErrors({});
+                    setFormError(null);
+                    setFormData({
+                      ...formData,
+                      customSections: {
+                        ...(formData.customSections ?? {}),
+                        [activeCustomSection.sectionKey]: nextVal,
+                      },
+                    });
+                  }}
+                  enforceRequired={!editingItem}
+                  fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+                />
+              ) : (
+                <>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField label="Full Name" htmlFor="nu-fullname" required>
                   <input
@@ -628,7 +691,7 @@ function NonUserManagementContent() {
               </FormField>
 
               <DynamicFormElements
-                elements={customElements}
+                elements={existingElements}
                 values={formData.customFields ?? {}}
                 onChange={(next) => {
                   setCustomFieldErrors({});
@@ -638,6 +701,8 @@ function NonUserManagementContent() {
                 enforceRequired={!editingItem}
                 fieldErrors={customFieldErrors}
               />
+                </>
+              )}
 
               <div className="flex justify-end gap-3 pt-4">
                 <button

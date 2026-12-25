@@ -1,4 +1,4 @@
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 export interface ToolData {
   _id?: string;
@@ -19,6 +19,7 @@ export interface ToolData {
   toolNotes?: string;
   accessories?: string;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   createdBy?: string;
   createdAt?: Date;
   updatedAt?: Date;

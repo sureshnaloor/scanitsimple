@@ -6,7 +6,10 @@ import { authOptions } from '../../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { PPEMaster, PPEApiResponse } from '@/types/ppe';
 import { apiJson } from '@/lib/api-response';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 // GET - Fetch specific PPE master record
 export async function GET(
@@ -113,6 +116,18 @@ export async function PUT(
         return apiJson({ success: false, error: customCheck.error }, { status: 400 });
       }
       updateData.customFields = customCheck.sanitized;
+    }
+    if (body?.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'ppe',
+        body.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ success: false, error: sectionsCheck.error }, { status: 400 });
+      }
+      updateData.customSections = sectionsCheck.sanitized;
     }
 
     const result = await collection.updateOne(

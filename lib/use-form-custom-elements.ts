@@ -1,19 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ConfigurableFormKey } from '@/lib/form-field-rules';
 import {
   validateCustomElementValues,
+  validateCustomSectionsValues,
   type CustomFieldsMap,
+  type CustomSectionsMap,
   type FormCustomElementDef,
+  type FormCustomSectionDef,
 } from '@/lib/form-custom-elements';
 
 const ELEMENTS_UPDATED_EVENT = 'scanitsimple:form-custom-elements-updated';
 
-const elementsCache = new Map<ConfigurableFormKey, FormCustomElementDef[]>();
+interface CachedFormExtensions {
+  elements: FormCustomElementDef[];
+  sections: FormCustomSectionDef[];
+}
+
+const extensionsCache = new Map<ConfigurableFormKey, CachedFormExtensions>();
 
 export function notifyFormCustomElementsUpdated(formKey: ConfigurableFormKey) {
-  elementsCache.delete(formKey);
+  extensionsCache.delete(formKey);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(
       new CustomEvent(ELEMENTS_UPDATED_EVENT, { detail: { formKey } })
@@ -23,26 +31,39 @@ export function notifyFormCustomElementsUpdated(formKey: ConfigurableFormKey) {
 
 export function useFormCustomElements(formKey: ConfigurableFormKey) {
   const [elements, setElements] = useState<FormCustomElementDef[]>(
-    () => elementsCache.get(formKey) ?? []
+    () => extensionsCache.get(formKey)?.elements ?? []
   );
-  const [loading, setLoading] = useState<boolean>(() => !elementsCache.has(formKey));
+  const [sections, setSections] = useState<FormCustomSectionDef[]>(
+    () => extensionsCache.get(formKey)?.sections ?? []
+  );
+  const [loading, setLoading] = useState<boolean>(() => !extensionsCache.has(formKey));
 
-  const fetchElements = useCallback(
+  const fetchAll = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const res = await fetch(
-          `/api/form-custom-elements?formKey=${encodeURIComponent(formKey)}`,
-          { signal }
-        );
-        if (!res.ok) return;
-        const json = await res.json();
-        if (json?.success && Array.isArray(json.data)) {
-          elementsCache.set(formKey, json.data);
-          setElements(json.data);
-        }
+        const [elRes, secRes] = await Promise.all([
+          fetch(`/api/form-custom-elements?formKey=${encodeURIComponent(formKey)}`, { signal }),
+          fetch(`/api/form-custom-sections?formKey=${encodeURIComponent(formKey)}`, { signal }),
+        ]);
+
+        const [elJson, secJson] = await Promise.all([
+          elRes.ok ? elRes.json() : { success: false },
+          secRes.ok ? secRes.json() : { success: false },
+        ]);
+
+        if (signal?.aborted) return;
+
+        const nextElements: FormCustomElementDef[] =
+          elJson?.success && Array.isArray(elJson.data) ? elJson.data : [];
+        const nextSections: FormCustomSectionDef[] =
+          secJson?.success && Array.isArray(secJson.data) ? secJson.data : [];
+
+        extensionsCache.set(formKey, { elements: nextElements, sections: nextSections });
+        setElements(nextElements);
+        setSections(nextSections);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        console.error(`Failed to load additional form elements for ${formKey}:`, err);
+        console.error(`Failed to load custom sections/elements for ${formKey}:`, err);
       } finally {
         if (!signal?.aborted) setLoading(false);
       }
@@ -52,12 +73,12 @@ export function useFormCustomElements(formKey: ConfigurableFormKey) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchElements(controller.signal);
+    void fetchAll(controller.signal);
 
     const handleUpdated = (event: Event) => {
       const custom = event as CustomEvent<{ formKey: ConfigurableFormKey }>;
       if (custom.detail?.formKey === formKey) {
-        void fetchElements();
+        void fetchAll();
       }
     };
 
@@ -66,18 +87,55 @@ export function useFormCustomElements(formKey: ConfigurableFormKey) {
       controller.abort();
       window.removeEventListener(ELEMENTS_UPDATED_EVENT, handleUpdated);
     };
-  }, [formKey, fetchElements]);
+  }, [formKey, fetchAll]);
+
+  const existingElements = useMemo(
+    () => elements.filter((el) => el.active && el.placement !== 'section'),
+    [elements]
+  );
+
+  const activeSections = useMemo(
+    () => sections.filter((s) => s.active),
+    [sections]
+  );
+
+  const getElementsForBuiltInSection = useCallback(
+    (builtInSectionId: string) =>
+      existingElements.filter((el) => el.targetSection === builtInSectionId),
+    [existingElements]
+  );
+
+  const getElementsForCustomSection = useCallback(
+    (sectionKey: string) =>
+      elements.filter(
+        (el) => el.active && el.placement === 'section' && el.targetSection === sectionKey
+      ),
+    [elements]
+  );
 
   const validateValues = useCallback(
     (values: CustomFieldsMap | undefined, enforceRequired: boolean) =>
-      validateCustomElementValues(elements, values, { enforceRequired }),
-    [elements]
+      validateCustomElementValues(existingElements, values, { enforceRequired }),
+    [existingElements]
+  );
+
+  const validateSections = useCallback(
+    (sectionValues: CustomSectionsMap | undefined, enforceRequired: boolean) =>
+      validateCustomSectionsValues(activeSections, elements, sectionValues, {
+        enforceRequired,
+      }),
+    [activeSections, elements]
   );
 
   return {
     elements,
+    existingElements,
+    sections: activeSections,
     loading,
+    getElementsForBuiltInSection,
+    getElementsForCustomSection,
     validateValues,
-    reload: () => void fetchElements(),
+    validateSections,
+    reload: () => void fetchAll(),
   };
 }

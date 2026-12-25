@@ -6,7 +6,10 @@ import { authOptions } from '../../auth/[...nextauth]/auth';
 import { connectToDatabase } from '@/lib/mongodb';
 import { apiJson } from '@/lib/api-response';
 import { ObjectId } from 'mongodb';
-import { validateAndSanitizeCustomFields } from '@/lib/form-custom-elements-server';
+import {
+  validateAndSanitizeCustomFields,
+  validateAndSanitizeCustomSections,
+} from '@/lib/form-custom-elements-server';
 
 export async function GET(
   request: NextRequest,
@@ -81,6 +84,18 @@ export async function PUT(
         return apiJson({ success: false, error: customCheck.error }, { status: 400 });
       }
       updateData.customFields = customCheck.sanitized;
+    }
+    if (body?.customSections !== undefined) {
+      const sectionsCheck = await validateAndSanitizeCustomSections(
+        db,
+        'non-user',
+        body.customSections,
+        { enforceRequired: false }
+      );
+      if (sectionsCheck.error) {
+        return apiJson({ success: false, error: sectionsCheck.error }, { status: 400 });
+      }
+      updateData.customSections = sectionsCheck.sanitized;
     }
 
     const result = await db.collection('non_users').updateOne(

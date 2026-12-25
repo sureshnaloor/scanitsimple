@@ -18,7 +18,10 @@ import {
   type IssuedItemStatus,
 } from '@/types/employee';
 import { isRentalIdentifier } from '@/lib/rental-identity';
-import { normalizeIncomingCustomFields } from '@/lib/form-custom-elements';
+import {
+  normalizeIncomingCustomFields,
+  normalizeIncomingCustomSections,
+} from '@/lib/form-custom-elements';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -76,6 +79,7 @@ export function emptyEmployeeFormValues(): EmployeeFormValues {
     medicalFitnessExpiry: '',
     safetyInductionExpiry: '',
     customFields: {},
+    customSections: {},
   };
 }
 
@@ -311,6 +315,7 @@ export function serializeEmployee(doc: AnyRecord | null | undefined): Employee |
     phone: phone || undefined,
     active: activeFromStatus(status),
     customFields: normalizeIncomingCustomFields(doc.customFields),
+    customSections: normalizeIncomingCustomSections(doc.customSections),
     createdAt: (doc.createdAt as Date | string) ?? new Date().toISOString(),
     createdBy: normalizeText(doc.createdBy),
     updatedAt: (doc.updatedAt as Date | string | undefined) ?? undefined,
@@ -384,6 +389,7 @@ export function employeeToFormValues(employee: Employee): EmployeeFormValues {
     medicalFitnessExpiry: compliance.medicalFitnessExpiry ?? '',
     safetyInductionExpiry: compliance.safetyInductionExpiry ?? '',
     customFields: normalizeIncomingCustomFields(employee.customFields),
+    customSections: normalizeIncomingCustomSections(employee.customSections),
   };
 }
 
@@ -563,6 +569,10 @@ export function buildEmployeeDocument(
       input.customFields !== undefined
         ? normalizeIncomingCustomFields(input.customFields)
         : existing?.customFields ?? {},
+    customSections:
+      input.customSections !== undefined
+        ? normalizeIncomingCustomSections(input.customSections)
+        : existing?.customSections ?? {},
     createdAt: existing?.createdAt ?? new Date(),
     createdBy: existing?.createdBy || options.createdBy || '',
     updatedAt: existing ? new Date() : undefined,

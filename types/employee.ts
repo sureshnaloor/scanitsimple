@@ -104,7 +104,7 @@ export interface EmployeeCompliance {
   safetyInductionExpiry?: string;
 }
 
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 export interface Employee {
   _id?: string;
@@ -130,6 +130,7 @@ export interface Employee {
   phone?: string;
   active?: 'Y' | 'N' | null;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
   createdAt: Date | string;
   createdBy: string;
   updatedAt?: Date | string;
@@ -191,4 +192,5 @@ export interface EmployeeFormValues {
   medicalFitnessExpiry: string;
   safetyInductionExpiry: string;
   customFields?: CustomFieldsMap;
+  customSections?: CustomSectionsMap;
 }

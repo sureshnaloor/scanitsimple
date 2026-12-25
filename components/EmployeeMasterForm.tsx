@@ -19,6 +19,8 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import type { FormCustomSectionDef } from '@/lib/form-custom-elements';
 import EpcoraSpinner from '@/app/components/EpcoraSpinner';
 
 interface LookupItem {
@@ -61,8 +63,6 @@ const FORM_SECTIONS = [
   { id: 'compliance', label: 'Compliance' },
 ] as const;
 
-type FormSectionId = (typeof FORM_SECTIONS)[number]['id'];
-
 export function EmployeeMasterForm({
   formData,
   departments,
@@ -73,17 +73,41 @@ export function EmployeeMasterForm({
   onSubmit,
   onCancel,
 }: EmployeeMasterFormProps) {
-  const [section, setSection] = useState<FormSectionId>('identity');
+  const [section, setSection] = useState<string>('identity');
   const [locationOptions, setLocationOptions] = useState<EmployeeLocationOption[]>([]);
   const [locationsLoading, setLocationsLoading] = useState(true);
   const [locationLoadError, setLocationLoadError] = useState('');
   const [locationError, setLocationError] = useState('');
   const [validationError, setValidationError] = useState('');
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [locationChanged, setLocationChanged] = useState(false);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('employee');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('employee');
+  const {
+    sections: customSections,
+    getElementsForBuiltInSection,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('employee');
+
+  const allSections = useMemo(
+    () => [
+      ...FORM_SECTIONS.map((item) => ({
+        id: item.id as string,
+        label: item.label,
+        custom: null as FormCustomSectionDef | null,
+      })),
+      ...customSections.map((sec) => ({
+        id: sec.sectionKey,
+        label: sec.label,
+        custom: sec,
+      })),
+    ],
+    [customSections]
+  );
 
   // Admin-configured mandatory fields apply on Create only so legacy edits are never blocked.
   const isFieldRequired = (key: keyof EmployeeFormValues): boolean => {
@@ -101,7 +125,7 @@ export function EmployeeMasterForm({
   const selectPrompt = (key: keyof EmployeeFormValues, label: string): string =>
     isFieldRequired(key) ? `Required — select ${label}...` : `Select ${label}...`;
 
-  const sectionIndex = FORM_SECTIONS.findIndex((item) => item.id === section);
+  const sectionIndex = allSections.findIndex((item) => item.id === section);
   const locationType = normalizeEmployeeLocationType(formData.locationType);
   const availableLocations = locationOptions.filter((option) => option.locationType === locationType);
   const isLocationRequired =
@@ -116,14 +140,55 @@ export function EmployeeMasterForm({
         counts.set(field.sectionId, (counts.get(field.sectionId) ?? 0) + 1);
       }
     }
+    // Count unfilled required custom elements attached to built-in sections
+    for (const builtIn of FORM_SECTIONS) {
+      const attached = getElementsForBuiltInSection(builtIn.id);
+      for (const el of attached) {
+        if (!el.validation?.required) continue;
+        const val = formData.customFields?.[el.key];
+        const filled =
+          el.type === 'toggle'
+            ? val === true
+            : val !== undefined && val !== null && String(val).trim().length > 0;
+        if (!filled) {
+          counts.set(builtIn.id, (counts.get(builtIn.id) ?? 0) + 1);
+        }
+      }
+    }
+    // Count unfilled required fields in single-mode custom sections
+    for (const sec of customSections) {
+      if (sec.mode !== 'single') continue;
+      const secEls = getElementsForCustomSection(sec.sectionKey);
+      const secVal = formData.customSections?.[sec.sectionKey];
+      const map = secVal && !Array.isArray(secVal) ? secVal : {};
+      for (const el of secEls) {
+        if (!el.validation?.required) continue;
+        const val = map[el.key];
+        const filled =
+          el.type === 'toggle'
+            ? val === true
+            : val !== undefined && val !== null && String(val).trim().length > 0;
+        if (!filled) {
+          counts.set(sec.sectionKey, (counts.get(sec.sectionKey) ?? 0) + 1);
+        }
+      }
+    }
     return counts;
-  }, [editing, formData, getMissingFields]);
+  }, [
+    editing,
+    formData,
+    getMissingFields,
+    getElementsForBuiltInSection,
+    getElementsForCustomSection,
+    customSections,
+  ]);
 
   useEffect(() => {
     setLocationChanged(false);
     setLocationError('');
     setValidationError('');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
   }, [editing, formData.empno]);
 
   useEffect(() => {
@@ -165,7 +230,7 @@ export function EmployeeMasterForm({
   const selectClass = `w-full px-4 py-2 ${styles.selectBg} rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition-all`;
 
   const goToSection = (nextIndex: number) => {
-    const nextSection = FORM_SECTIONS[nextIndex];
+    const nextSection = allSections[nextIndex];
     if (nextSection) {
       setSection(nextSection.id);
     }
@@ -175,6 +240,7 @@ export function EmployeeMasterForm({
     setLocationError('');
     setValidationError('');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     if (!formData.empno.trim() || !formData.empname.trim()) {
       event.preventDefault();
       setValidationError('Please fill in the required fields: Employee Number, Employee Name.');
@@ -189,7 +255,7 @@ export function EmployeeMasterForm({
           .map((field) => `${field.label} (${field.section})`)
           .join(', ');
         setValidationError(`Please fill in all mandatory fields: ${details}`);
-        const firstSectionId = missing[0].sectionId as FormSectionId | undefined;
+        const firstSectionId = missing[0].sectionId;
         if (firstSectionId) {
           setSection(firstSectionId);
         }
@@ -207,9 +273,33 @@ export function EmployeeMasterForm({
       event.preventDefault();
       setCustomFieldErrors(customCheck.fieldErrors);
       setValidationError(customCheck.error);
+      const firstErrorKey = Object.keys(customCheck.fieldErrors)[0];
+      for (const builtIn of FORM_SECTIONS) {
+        if (getElementsForBuiltInSection(builtIn.id).some((el) => el.key === firstErrorKey)) {
+          setSection(builtIn.id);
+          break;
+        }
+      }
+      return;
+    }
+    const sectionsCheck = validateCustomSections(formData.customSections, !editing);
+    if (sectionsCheck.error) {
+      event.preventDefault();
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setValidationError(sectionsCheck.error);
+      const firstBadSection = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstBadSection) {
+        setSection(firstBadSection);
+      }
       return;
     }
     onSubmit(event);
+  };
+
+  const handleAttachedCustomChange = (next: NonNullable<EmployeeFormValues['customFields']>) => {
+    setCustomFieldErrors({});
+    if (validationError) setValidationError('');
+    onChange({ ...formData, customFields: next });
   };
 
   return (
@@ -222,31 +312,43 @@ export function EmployeeMasterForm({
           {validationError || locationError}
         </div>
       )}
-      <Tabs value={section} onValueChange={(value) => setSection(value as FormSectionId)}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <TabsList className={`${styles.tabsBg} flex h-auto flex-1 flex-wrap justify-start gap-1 rounded-xl p-1`}>
-            {FORM_SECTIONS.map((item) => {
-              const missingCount = missingCountBySection.get(item.id) ?? 0;
-              return (
-                <TabsTrigger key={item.id} value={item.id} className={`${styles.tabsTrigger} inline-flex items-center gap-1.5 rounded-lg px-4 py-2`}>
-                  <span>{item.label}</span>
-                  {!editing && missingCount > 0 && (
-                    <span
-                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500/15 px-1 text-[10px] font-bold text-red-600 dark:text-red-300"
-                      title={`${missingCount} mandatory field${missingCount === 1 ? '' : 's'} remaining`}
-                    >
-                      {missingCount}
-                    </span>
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-          <div className="flex flex-wrap items-center gap-2">
-            <FormMandatoryFieldsButton formKey="employee" />
-            <FormAdditionalElementsButton formKey="employee" />
-          </div>
+      <Tabs value={section} onValueChange={(value) => setSection(value)}>
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+          <FormMandatoryFieldsButton formKey="employee" />
+          <FormAdditionalElementsButton formKey="employee" />
         </div>
+        <TabsList className={`${styles.tabsBg} mb-4 flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl p-1`}>
+          {allSections.map((item) => {
+            const missingCount = missingCountBySection.get(item.id) ?? 0;
+            const secVal = item.custom ? formData.customSections?.[item.id] : undefined;
+            const entryCount = Array.isArray(secVal) ? secVal.length : 0;
+            return (
+              <TabsTrigger
+                key={item.id}
+                value={item.id}
+                className={`${styles.tabsTrigger} inline-flex items-center gap-1.5 rounded-lg px-4 py-2`}
+              >
+                <span>{item.label}</span>
+                {!editing && missingCount > 0 && (
+                  <span
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500/15 px-1 text-[10px] font-bold text-red-600 dark:text-red-300"
+                    title={`${missingCount} mandatory field${missingCount === 1 ? '' : 's'} remaining`}
+                  >
+                    {missingCount}
+                  </span>
+                )}
+                {item.custom?.mode === 'repeatable' && entryCount > 0 && (
+                  <span
+                    className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-teal/15 px-1 text-[10px] font-bold text-accent-teal"
+                    title={`${entryCount} entr${entryCount === 1 ? 'y' : 'ies'}`}
+                  >
+                    {entryCount}
+                  </span>
+                )}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
 
         <TabsContent value="identity" forceMount className={section === 'identity' ? 'block' : 'hidden'}>
           <div className={`${styles.cardBg} rounded-2xl p-5`}>
@@ -377,6 +479,15 @@ export function EmployeeMasterForm({
                 />
               </FormField>
             </div>
+            <DynamicFormElements
+              elements={getElementsForBuiltInSection('identity')}
+              values={formData.customFields ?? {}}
+              onChange={handleAttachedCustomChange}
+              enforceRequired={!editing}
+              fieldErrors={customFieldErrors}
+              bare
+              className="mt-4 border-t border-primary-light pt-4"
+            />
           </div>
         </TabsContent>
 
@@ -434,6 +545,15 @@ export function EmployeeMasterForm({
                 />
               </FormField>
             </div>
+            <DynamicFormElements
+              elements={getElementsForBuiltInSection('personal')}
+              values={formData.customFields ?? {}}
+              onChange={handleAttachedCustomChange}
+              enforceRequired={!editing}
+              fieldErrors={customFieldErrors}
+              bare
+              className="mt-4 border-t border-primary-light pt-4"
+            />
           </div>
         </TabsContent>
 
@@ -536,6 +656,15 @@ export function EmployeeMasterForm({
                 />
               </FormField>
             </div>
+            <DynamicFormElements
+              elements={getElementsForBuiltInSection('contact')}
+              values={formData.customFields ?? {}}
+              onChange={handleAttachedCustomChange}
+              enforceRequired={!editing}
+              fieldErrors={customFieldErrors}
+              bare
+              className="mt-4 border-t border-primary-light pt-4"
+            />
           </div>
         </TabsContent>
 
@@ -739,6 +868,15 @@ export function EmployeeMasterForm({
                 </FormField>
               )}
             </div>
+            <DynamicFormElements
+              elements={getElementsForBuiltInSection('employment')}
+              values={formData.customFields ?? {}}
+              onChange={handleAttachedCustomChange}
+              enforceRequired={!editing}
+              fieldErrors={customFieldErrors}
+              bare
+              className="mt-4 border-t border-primary-light pt-4"
+            />
           </div>
         </TabsContent>
 
@@ -792,28 +930,52 @@ export function EmployeeMasterForm({
                 />
               </FormField>
             </div>
+            <DynamicFormElements
+              elements={getElementsForBuiltInSection('compliance')}
+              values={formData.customFields ?? {}}
+              onChange={handleAttachedCustomChange}
+              enforceRequired={!editing}
+              fieldErrors={customFieldErrors}
+              bare
+              className="mt-4 border-t border-primary-light pt-4"
+            />
           </div>
         </TabsContent>
-      </Tabs>
 
-      <DynamicFormElements
-        elements={customElements}
-        values={formData.customFields ?? {}}
-        onChange={(next) => {
-          setCustomFieldErrors({});
-          if (validationError) setValidationError('');
-          onChange({ ...formData, customFields: next });
-        }}
-        enforceRequired={!editing}
-        fieldErrors={customFieldErrors}
-      />
+        {customSections.map((sec) => (
+          <TabsContent key={sec._id} value={sec.sectionKey}>
+            <DynamicSectionPanel
+              section={sec}
+              elements={getElementsForCustomSection(sec.sectionKey)}
+              value={formData.customSections?.[sec.sectionKey]}
+              onChange={(nextVal) => {
+                setCustomSectionErrors((prev) => {
+                  const copy = { ...prev };
+                  delete copy[sec.sectionKey];
+                  return copy;
+                });
+                if (validationError) setValidationError('');
+                onChange({
+                  ...formData,
+                  customSections: {
+                    ...(formData.customSections ?? {}),
+                    [sec.sectionKey]: nextVal,
+                  },
+                });
+              }}
+              enforceRequired={!editing}
+              fieldErrors={customSectionErrors[sec.sectionKey]}
+            />
+          </TabsContent>
+        ))}
+      </Tabs>
 
       <div className="flex flex-wrap gap-3">
         <Button
           type="button"
           variant="outline"
           onClick={() => goToSection(sectionIndex - 1)}
-          disabled={sectionIndex === 0}
+          disabled={sectionIndex <= 0}
           className={styles.buttonSecondary}
         >
           Previous
@@ -822,7 +984,7 @@ export function EmployeeMasterForm({
           type="button"
           variant="outline"
           onClick={() => goToSection(sectionIndex + 1)}
-          disabled={sectionIndex === FORM_SECTIONS.length - 1}
+          disabled={sectionIndex === allSections.length - 1}
           className={styles.buttonSecondary}
         >
           Next

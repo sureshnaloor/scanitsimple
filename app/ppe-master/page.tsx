@@ -13,7 +13,9 @@ import { FormMandatoryFieldsButton } from '@/components/admin/FormMandatoryField
 import { useFormCustomElements } from '@/lib/use-form-custom-elements';
 import { FormAdditionalElementsButton } from '@/components/admin/FormAdditionalElementsEditor';
 import { DynamicFormElements } from '@/components/forms/DynamicFormElements';
-import type { CustomFieldsMap } from '@/lib/form-custom-elements';
+import { DynamicSectionPanel } from '@/components/forms/DynamicSectionPanel';
+import { FormSectionTabs } from '@/components/forms/FormSectionTabs';
+import type { CustomFieldsMap, CustomSectionsMap } from '@/lib/form-custom-elements';
 
 interface PPEFormData {
   ppeId: string;
@@ -25,6 +27,7 @@ interface PPEFormData {
   category: string;
   initialStock: string;
   customFields: CustomFieldsMap;
+  customSections: CustomSectionsMap;
 }
 
 const EMPTY_PPE_FORM: PPEFormData = {
@@ -37,6 +40,7 @@ const EMPTY_PPE_FORM: PPEFormData = {
   category: '',
   initialStock: '',
   customFields: {},
+  customSections: {},
 };
 
 export default function PPEMasterPage() {
@@ -47,12 +51,22 @@ export default function PPEMasterPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('list');
   const [editingPPE, setEditingPPE] = useState<PPEMaster | null>(null);
+  const [activeSection, setActiveSection] = useState<string>('main');
   const [formError, setFormError] = useState<string | null>(null);
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [customSectionErrors, setCustomSectionErrors] = useState<
+    Record<string, Record<string, string>>
+  >({});
   const [formData, setFormData] = useState<PPEFormData>(EMPTY_PPE_FORM);
   const { isRequired: isRuleRequired, getMissingFields } = useFormFieldRules('ppe');
-  const { elements: customElements, validateValues: validateCustomElements } =
-    useFormCustomElements('ppe');
+  const {
+    existingElements,
+    sections: customSections,
+    getElementsForCustomSection,
+    validateValues: validateCustomElements,
+    validateSections: validateCustomSections,
+  } = useFormCustomElements('ppe');
+  const activeCustomSection = customSections.find((s) => s.sectionKey === activeSection);
 
   const isFieldRequired = (key: keyof PPEFormData): boolean => {
     if (
@@ -312,10 +326,20 @@ export default function PPEMasterPage() {
     }
 
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     const customCheck = validateCustomElements(formData.customFields, !editingPPE);
     if (customCheck.error) {
+      setActiveSection('main');
       setCustomFieldErrors(customCheck.fieldErrors);
       setFormError(customCheck.error);
+      return;
+    }
+    const sectionsCheck = validateCustomSections(formData.customSections, !editingPPE);
+    if (sectionsCheck.error) {
+      setCustomSectionErrors(sectionsCheck.sectionErrors);
+      setFormError(sectionsCheck.error);
+      const firstErrSec = Object.keys(sectionsCheck.sectionErrors)[0];
+      if (firstErrSec) setActiveSection(firstErrSec);
       return;
     }
 
@@ -328,6 +352,7 @@ export default function PPEMasterPage() {
         life: parsedLife,
         initialStock: editingPPE ? 0 : parsedInitialStock,
         customFields: customCheck.sanitized,
+        customSections: sectionsCheck.sanitized,
       };
 
       const response = await fetch(url, {
@@ -369,8 +394,11 @@ export default function PPEMasterPage() {
       category: ppe.category || '',
       initialStock: '',
       customFields: ppe.customFields ?? {},
+      customSections: ppe.customSections ?? {},
     });
+    setActiveSection('main');
     setCustomFieldErrors({});
+    setCustomSectionErrors({});
     setActiveTab('form');
   };
 
@@ -530,6 +558,34 @@ export default function PPEMasterPage() {
                     </div>
                   )}
                   <form onSubmit={handleSubmit} noValidate={!editingPPE} className="space-y-6">
+                    <FormSectionTabs
+                      mainLabel="PPE Details"
+                      sections={customSections}
+                      activeTab={activeSection}
+                      onTabChange={setActiveSection}
+                      sectionValues={formData.customSections}
+                    />
+                    {activeCustomSection ? (
+                      <DynamicSectionPanel
+                        section={activeCustomSection}
+                        elements={getElementsForCustomSection(activeCustomSection.sectionKey)}
+                        value={formData.customSections[activeCustomSection.sectionKey]}
+                        onChange={(nextVal) => {
+                          setCustomSectionErrors({});
+                          setFormError(null);
+                          setFormData({
+                            ...formData,
+                            customSections: {
+                              ...formData.customSections,
+                              [activeCustomSection.sectionKey]: nextVal,
+                            },
+                          });
+                        }}
+                        enforceRequired={!editingPPE}
+                        fieldErrors={customSectionErrors[activeCustomSection.sectionKey]}
+                      />
+                    ) : (
+                      <>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <FormField label="PPE ID" htmlFor="ppe-id" required>
                         <input
@@ -660,7 +716,7 @@ export default function PPEMasterPage() {
                     </FormField>
 
                     <DynamicFormElements
-                      elements={customElements}
+                      elements={existingElements}
                       values={formData.customFields}
                       onChange={(next) => {
                         setCustomFieldErrors({});
@@ -670,6 +726,8 @@ export default function PPEMasterPage() {
                       enforceRequired={!editingPPE}
                       fieldErrors={customFieldErrors}
                     />
+                      </>
+                    )}
 
                     <div className="flex gap-4">
                       <button
