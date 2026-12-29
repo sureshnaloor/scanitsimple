@@ -7,7 +7,7 @@ export interface AssetTypeSlice {
   value: number
 }
 
-const DEFAULT_COLORS = ["#00B4D8", "#FF6B35", "#10B981", "#F59E0B", "#0077B6", "#64748B", "#EF4444", "#94A3B8"]
+const DEFAULT_COLORS = ["#074e84", "#fcbc45", "#2380c6", "#e8a020", "#0a1b33", "#64748B", "#EF4444", "#94A3B8"]
 
 interface AssetTypeDistributionProps {
   segments: AssetTypeSlice[]

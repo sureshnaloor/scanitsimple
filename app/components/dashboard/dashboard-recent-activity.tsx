@@ -57,7 +57,7 @@ export function DashboardRecentActivity({ overview, loading }: DashboardRecentAc
     <div className="glass-card flex h-full flex-col p-6">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h3 className="text-h4">Recent Activity</h3>
+          <h3 className="workspace-page-heading text-h4">Recent Activity</h3>
           <p className="text-body-sm-ds">Latest custody, PPE, and calibration events</p>
         </div>
         <Link href="/search" className="text-sm text-accent-teal hover:underline transition-colors">

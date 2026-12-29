@@ -38,7 +38,7 @@ export default function LayoutWrapper({ children }: LayoutWrapperProps) {
           style={{ '--sidebar-width': `${SIDEBAR_WIDTH}px` } as React.CSSProperties}
         >
           <Sidebar />
-          <main className="flex min-w-0 flex-1 flex-col bg-transparent">
+          <main className="flex min-w-0 flex-1 flex-col bg-[var(--surface-canvas)]">
             {children}
           </main>
         </div>

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff, Loader2, CheckCircle2, ArrowRight, QrCode, BarChart3, Shield, Mail, Lock } from 'lucide-react';
-import { AnimatedMeshBackground } from '@/app/components/effects/animated-mesh-background';
 import { TextReveal } from '@/app/components/effects/text-reveal';
 
 export const dynamic = 'force-dynamic';
@@ -49,9 +48,13 @@ export default function SignInPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left side — Branding */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden items-center justify-center">
-        <AnimatedMeshBackground intensity="strong" />
-        <div className="grid-pattern absolute inset-0 opacity-30" />
+      <div className="relative hidden items-center justify-center overflow-hidden bg-[#fcbc45] lg:flex lg:w-1/2">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage: 'repeating-linear-gradient(115deg, #05052D 0 2px, transparent 2px 90px)',
+          }}
+        />
         <div className="relative z-10 max-w-md px-8 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -64,10 +67,10 @@ export default function SignInPage() {
               alt="ScanItSimple"
               className="mx-auto mb-8 h-auto max-h-28 w-full max-w-xs object-contain"
             />
-            <h2 className="text-h2 mb-4">
+            <h2 className="mb-4 border-l-4 border-[#074e84] pl-4 text-left font-display text-4xl font-bold text-[#074e84]">
               <TextReveal text="Welcome Back" splitBy="word" />
             </h2>
-            <p className="text-body-ds mb-8">
+            <p className="mb-8 text-left text-base leading-relaxed text-[#05052d]/80">
               Sign in to access your asset intelligence dashboard and manage your equipment with precision.
             </p>
           </motion.div>
@@ -83,10 +86,10 @@ export default function SignInPage() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 + i * 0.1, duration: 0.5 }}
-                className="glass-card p-4 text-center"
+                className="border border-[#05052d]/10 bg-white p-4 text-center shadow-card"
               >
-                <Icon className="mx-auto mb-2 size-6 text-accent-teal" />
-                <span className="text-xs text-text-muted">{label}</span>
+                <Icon className="mx-auto mb-2 size-6 text-[#074e84]" />
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#505e6b]">{label}</span>
               </motion.div>
             ))}
           </div>
@@ -94,7 +97,7 @@ export default function SignInPage() {
       </div>
 
       {/* Right side — Form */}
-      <div className="flex w-full lg:w-1/2 items-center justify-center px-4 py-12 bg-slate-50 dark:bg-primary-dark">
+      <div className="flex w-full items-center justify-center bg-[#f6f3ea] px-4 py-12 dark:bg-[#071525] lg:w-1/2">
         <motion.div
           className="w-full max-w-md"
           initial={{ opacity: 0, x: 30 }}
@@ -111,9 +114,9 @@ export default function SignInPage() {
             />
           </div>
 
-          <div className="glass-card bg-white/95 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-xl rounded-2xl p-8 backdrop-blur-md relative overflow-hidden">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Sign In</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Enter your credentials to access your account</p>
+          <div className="relative overflow-hidden border border-[#e4ddd0] bg-white p-8 shadow-card dark:border-[#24384f] dark:bg-[#0d1e33]">
+            <h1 className="workspace-page-heading mb-2 text-2xl font-bold">Sign In</h1>
+            <p className="mb-6 text-sm text-[#505e6b] dark:text-[#b7c2cc]">Enter your credentials to access your account</p>
 
             <AnimatePresence mode="wait">
               {error && (
@@ -186,7 +189,7 @@ export default function SignInPage() {
               <motion.button
                 type="submit"
                 disabled={isLoading || isSuccess}
-                className="relative w-full overflow-hidden rounded-lg bg-accent-gradient py-3 font-semibold text-white shadow-glow-teal transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-70"
+                className="app-btn-primary relative w-full overflow-hidden py-3 disabled:opacity-70"
                 whileTap={{ scale: 0.98 }}
               >
                 <AnimatePresence mode="wait">

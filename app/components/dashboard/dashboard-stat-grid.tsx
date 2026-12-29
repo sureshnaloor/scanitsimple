@@ -42,7 +42,7 @@ export function DashboardStatGrid({ overview, loading }: DashboardStatGridProps)
         const isRisk = key === 'expired';
         const isDue = key === 'due';
         return (
-          <article key={key} className="glass-card group h-full p-5 transition-[border-color,box-shadow] duration-200 hover:border-accent-teal/35 hover:shadow-[var(--card-shadow-hover)]">
+          <article key={key} className="glass-card workspace-stat-card group h-full p-5 transition-[border-color,box-shadow] duration-200 hover:border-accent-teal/35 hover:shadow-[var(--card-shadow-hover)]">
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <span className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${isRisk ? 'bg-red-500/10 text-error' : isDue ? 'bg-amber-500/10 text-warning' : 'bg-accent-teal/10 text-accent-teal'}`}><Icon className="h-[18px] w-[18px]" /></span>

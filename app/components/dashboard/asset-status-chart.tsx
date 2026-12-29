@@ -8,11 +8,11 @@ export interface AssetStatusDatum {
 }
 
 const DEFAULT_PALETTE = [
-  { from: "#00B4D8", to: "#0077B6" },
-  { from: "#FF6B35", to: "#E85D04" },
+  { from: "#2380c6", to: "#074e84" },
+  { from: "#fcbc45", to: "#e8a020" },
   { from: "#10B981", to: "#059669" },
   { from: "#F59E0B", to: "#D97706" },
-  { from: "#6366F1", to: "#4F46E5" },
+  { from: "#0a1b33", to: "#14232d" },
   { from: "#EF4444", to: "#DC2626" },
   { from: "#64748B", to: "#475569" },
 ]

@@ -16,14 +16,14 @@ const buttonVariants = cva(
         outline:
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground rounded-md",
         secondary:
-          "border border-accent-teal bg-transparent text-accent-teal hover:bg-[rgba(0,180,216,0.15)] hover:text-white rounded-full px-7 py-3",
+          "border-2 border-epc-primary bg-transparent text-epc-primary hover:bg-epc-primary hover:text-white rounded-none px-7 py-3",
         ghost:
           "bg-transparent text-text-secondary font-medium hover:bg-primary-slate hover:text-text-primary rounded-md px-4 py-2",
         link: "text-accent-teal underline-offset-4 hover:underline",
         cta:
-          "bg-cta-gradient text-white shadow-glow-orange rounded-full px-7 py-3 hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0 active:brightness-95",
+          "bg-gold text-ink shadow-card rounded-none px-7 py-3 hover:bg-golddeep active:translate-y-0",
         "cta-secondary":
-          "border border-accent-teal bg-transparent text-accent-teal rounded-full px-7 py-3 hover:bg-[rgba(0,180,216,0.15)] hover:text-white",
+          "border-2 border-epc-primary bg-transparent text-epc-primary rounded-none px-7 py-3 hover:bg-epc-primary hover:text-white",
         icon:
           "size-10 bg-primary-slate text-text-secondary rounded-md hover:bg-primary-light hover:text-accent-teal",
       },

@@ -72,13 +72,13 @@ export default function FetchActivityIndicator() {
 
   return (
     <div
-      className="pointer-events-none fixed left-1/2 top-20 z-[100] flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-primary-light bg-primary-navy/95 px-4 py-2 shadow-xl backdrop-blur-md"
+      className="pointer-events-none fixed left-1/2 top-24 z-[100] flex -translate-x-1/2 items-center gap-2.5 border border-[#fcbc45]/40 bg-[#0a1b33]/95 px-4 py-2 text-white shadow-xl backdrop-blur-md"
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
       <EpcoraSpinner size="sm" />
-      <span className="whitespace-nowrap text-xs font-medium text-text-secondary">Updating data…</span>
+      <span className="whitespace-nowrap text-xs font-medium text-white/80">Updating data…</span>
     </div>
   );
 }

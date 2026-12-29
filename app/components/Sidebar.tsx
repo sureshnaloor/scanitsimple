@@ -42,7 +42,7 @@ export default function Sidebar() {
   return (
     <aside
       className={cn(
-        'hidden md:flex md:flex-col self-stretch h-full shrink-0',
+        'workspace-sidebar hidden md:flex md:flex-col self-stretch h-full shrink-0',
         sidebarStyles.sidebarBorder,
         sidebarStyles.sidebarBg
       )}

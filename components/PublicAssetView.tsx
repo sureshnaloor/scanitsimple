@@ -125,9 +125,9 @@ export default function PublicAssetView({ assetnumber }: { assetnumber: string }
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
               <div className={fap.iconBox}>
                 {asset.isMme ? (
-                  <Wrench className="h-12 w-12 text-[#00B4D8]" strokeWidth={1.5} />
+                  <Wrench className="h-12 w-12 text-accent-teal" strokeWidth={1.5} />
                 ) : (
-                  <Package className="h-12 w-12 text-[#00B4D8]" strokeWidth={1.5} />
+                  <Package className="h-12 w-12 text-accent-teal" strokeWidth={1.5} />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -135,12 +135,12 @@ export default function PublicAssetView({ assetnumber }: { assetnumber: string }
                   <Tag className="h-3.5 w-3.5" />
                   {asset.assetnumber}
                 </span>
-                <h1 className="mt-3 text-2xl font-bold text-[#0F172A] dark:text-[#F8F9FA] md:text-4xl">
+                <h1 className="workspace-page-heading mt-3 text-2xl font-bold md:text-4xl">
                   {asset.assetdescription || '—'}
                 </h1>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
                   {asset.assetcategory ? (
-                    <span className="rounded-full bg-[rgba(0,180,216,0.15)] px-3 py-1 text-xs font-semibold text-[#00B4D8]">
+                    <span className="rounded-full bg-accent-teal/15 px-3 py-1 text-xs font-semibold text-accent-teal">
                       {asset.assetcategory}
                     </span>
                   ) : null}
@@ -150,12 +150,12 @@ export default function PublicAssetView({ assetnumber }: { assetnumber: string }
                     </span>
                   ) : null}
                   {asset.isMme ? (
-                    <span className="rounded-full bg-[rgba(0,180,216,0.15)] px-3 py-1 text-xs font-semibold text-[#00B4D8]">
+                    <span className="rounded-full bg-accent-teal/15 px-3 py-1 text-xs font-semibold text-accent-teal">
                       MME
                     </span>
                   ) : null}
                   <FixedAssetStatusBadge status={asset.assetstatus ?? ''} />
-                  <span className="text-base font-bold text-[#0F172A] dark:text-[#F8F9FA]">
+                  <span className="text-base font-bold text-text-primary">
                     {acquisitionValue}
                   </span>
                 </div>
@@ -305,7 +305,7 @@ export default function PublicAssetView({ assetnumber }: { assetnumber: string }
                     assetType={qrType}
                   />
                 </div>
-                <p className="mt-4 font-mono text-sm text-[#00B4D8]">{asset.assetnumber}</p>
+                <p className="mt-4 font-mono text-sm text-accent-teal">{asset.assetnumber}</p>
                 <p className="mt-1 text-xs text-[#64748B]">Scan to view this asset</p>
               </div>
 

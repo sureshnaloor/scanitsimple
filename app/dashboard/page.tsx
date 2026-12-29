@@ -47,8 +47,8 @@ export default function DashboardPage() {
 
   const isLight = resolvedTheme === 'light';
   const chartTheme = isLight ? 'light' : 'dark';
-  const chartGrid = isLight ? '#e2e8f0' : 'rgba(148,163,184,0.22)';
-  const chartAxis = isLight ? '#64748b' : '#94a3b8';
+  const chartGrid = isLight ? '#e4ddd0' : 'rgba(142,231,224,0.18)';
+  const chartAxis = isLight ? '#505e6b' : '#b7c2cc';
 
   const calibrationScheduleItems = useMemo(() => {
     if (!overview?.upcomingCalibrations?.length) return [];
@@ -101,7 +101,7 @@ export default function DashboardPage() {
           <div className="glass-card p-6">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h3 className="text-h4">Asset Status</h3>
+                <h3 className="workspace-page-heading text-h4">Asset Status</h3>
                 <p className="text-body-sm-ds">Counts by status across both registers</p>
               </div>
             </div>
@@ -113,7 +113,7 @@ export default function DashboardPage() {
           </div>
           <div className="glass-card p-6">
             <div className="mb-4">
-              <h3 className="text-h4">Assets by Category</h3>
+              <h3 className="workspace-page-heading text-h4">Assets by Category</h3>
               <p className="text-body-sm-ds">Merged distribution from MME and fixed assets</p>
             </div>
             <AssetTypeDistribution
@@ -130,7 +130,7 @@ export default function DashboardPage() {
           <div className="glass-card p-6 lg:col-span-2">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h3 className="text-h4">Upcoming Maintenance</h3>
+                <h3 className="workspace-page-heading text-h4">Upcoming Maintenance</h3>
                 <p className="text-body-sm-ds">Calibration expiries — soonest first</p>
               </div>
               <Button variant="ghost" size="sm" asChild>
@@ -159,7 +159,7 @@ export default function DashboardPage() {
           />
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="glass-card p-6">
-              <h3 className="text-h4 mb-4">Latest PPE Issues</h3>
+              <h3 className="workspace-page-heading text-h4 mb-4">Latest PPE Issues</h3>
               <div className="space-y-2">
                 {overviewLoading ? (
                   <div className="flex justify-center py-4"><EpcoraSpinner label="Loading dashboard activity…" /></div>
@@ -184,7 +184,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="glass-card p-6">
-              <h3 className="text-h4 mb-4">Project Return Materials</h3>
+              <h3 className="workspace-page-heading text-h4 mb-4">Project Return Materials</h3>
               <div className="space-y-2">
                 {overviewLoading ? (
                   <div className="flex justify-center py-4"><EpcoraSpinner label="Loading dashboard activity…" /></div>

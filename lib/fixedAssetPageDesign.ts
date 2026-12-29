@@ -22,7 +22,7 @@ export const fap = {
   btnPrimary: 'app-btn-primary',
   btnSecondary: 'app-btn-secondary',
   btnDanger: 'app-btn-danger !min-h-8 px-3 py-1.5 text-xs',
-  link: 'font-mono text-sm font-semibold text-accent-teal underline-offset-4 hover:underline',
+  link: 'font-mono text-sm font-semibold text-accent-teal underline-offset-4 hover:underline hover:text-golddeep',
   breadcrumbLink: 'text-sm text-text-muted transition-colors hover:text-accent-teal',
   breadcrumbCurrent: 'text-sm font-semibold text-text-primary',
   spinner: 'h-10 w-10 animate-spin rounded-full border-2 border-accent-teal border-t-transparent',

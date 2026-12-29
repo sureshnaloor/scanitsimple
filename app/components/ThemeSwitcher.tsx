@@ -35,9 +35,9 @@ export default function ThemeSwitcher({ className, showLabel = false }: ColorMod
       type="button"
       onClick={toggle}
       className={cn(
-        'flex items-center justify-center rounded-full border border-primary-light p-2 text-sm font-medium transition-all duration-200',
+        'flex items-center justify-center rounded-lg border border-primary-light p-2 text-sm font-medium transition-all duration-200',
         showLabel && 'gap-2 px-3',
-        'text-text-secondary hover:border-accent-teal hover:bg-accent-teal/10 hover:text-accent-teal',
+        'text-text-secondary hover:border-gold hover:bg-gold/15 hover:text-epc-primary',
         className
       )}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}

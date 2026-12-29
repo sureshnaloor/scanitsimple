@@ -27,7 +27,7 @@ export default function PageHeader({
         </span>
         <div className="min-w-0">
           <p className="app-eyebrow mb-2">{eyebrow}</p>
-          <h1 className="app-page-title">{title}</h1>
+          <h1 className="app-page-title workspace-page-heading">{title}</h1>
           <p className="app-page-subtitle">{description}</p>
           {meta && <div className="mt-4 flex flex-wrap items-center gap-2">{meta}</div>}
         </div>

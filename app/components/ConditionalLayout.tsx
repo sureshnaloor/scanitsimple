@@ -33,42 +33,54 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
 
   // Keep the branded loader visible until the hard navigation home completes.
   if (isSigningOut) {
-    return <Loading fullScreen size="lg" message="Signing you out…" />;
+    return (
+      <div className="workspace-app flex min-h-0 flex-1 flex-col">
+        <Loading fullScreen size="lg" message="Signing you out…" />
+      </div>
+    );
   }
 
   // Auth pages (signin, register, forgot-password) are public
   if (isAuthRoute) {
-    return <>{children}</>;
+    return <div className="workspace-app flex min-h-0 flex-1 flex-col">{children}</div>;
   }
 
   // Loading state while checking session
   if (status === 'loading') {
-    return <Loading fullScreen size="lg" message="Loading your workspace…" />;
+    return (
+      <div className="workspace-app flex min-h-0 flex-1 flex-col">
+        <Loading fullScreen size="lg" message="Loading your workspace…" />
+      </div>
+    );
   }
 
   // Public asset / MME / tool view pages are reachable from QR codes without login.
   // Guests see the same layout; sensitive values are masked by the API and UI.
   if ((status === 'unauthenticated' || !session) && isPublicAssetView) {
     return (
-      <>
+      <div className="workspace-app flex min-h-0 flex-1 flex-col">
         <Header />
         {children}
         <Footer />
-      </>
+      </div>
     );
   }
 
   // If user is not signed in, show the dedicated SignInRequired screen
   if (status === 'unauthenticated' || !session) {
-    return <SignInRequired />;
+    return (
+      <div className="workspace-app flex min-h-0 flex-1 flex-col">
+        <SignInRequired />
+      </div>
+    );
   }
 
   // Authenticated user: render standard dashboard layout
   return (
-    <>
+    <div className="workspace-app flex min-h-0 flex-1 flex-col">
       <Header />
       {children}
       <Footer />
-    </>
+    </div>
   );
 }

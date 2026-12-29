@@ -759,3 +759,392 @@
     transform: none !important;
   }
 }
+
+/* ─── Workspace chrome aligned with the landing / marketing brand ─── */
+.workspace-app {
+    --p-canvas: #f6f3ea;
+    --p-surface: #ffffff;
+    --p-surface-subtle: #f3efe4;
+    --p-surface-hover: #ebe4d4;
+    --p-ink: #05052d;
+    --p-muted: #505e6b;
+    --p-faint: #6b7782;
+    --p-line: #e4ddd0;
+    --p-accent: #074e84;
+    --p-accent-strong: #063d68;
+    --p-accent-soft: #e8f1f8;
+    --p-accent-contrast: #ffffff;
+    --p-gold: #fcbc45;
+    --p-gold-deep: #e8a020;
+    --surface-canvas: var(--p-canvas);
+    --surface-card: var(--p-surface);
+    --surface-subtle: var(--p-surface-subtle);
+    --surface-hover: var(--p-surface-hover);
+    --content-primary: var(--p-ink);
+    --content-secondary: var(--p-muted);
+    --content-muted: var(--p-faint);
+    --border-subtle: var(--p-line);
+    --action-primary: var(--p-accent);
+    --action-primary-hover: #2380c6;
+    --action-primary-contrast: #ffffff;
+    --header-bg: #ffffff;
+    --sidebar-bg: #0a1b33;
+    --card-shadow: 0 10px 40px -12px rgba(7, 78, 132, 0.18);
+    --card-shadow-hover: 0 24px 60px -16px rgba(7, 78, 132, 0.32);
+    --color-primary-dark: var(--surface-canvas);
+    --color-primary-navy: var(--surface-card);
+    --color-primary-slate: var(--surface-subtle);
+    --color-primary-light: var(--border-subtle);
+    --color-accent-teal: var(--action-primary);
+    --color-accent-teal-dark: var(--action-primary-hover);
+    --color-accent-teal-glow: rgba(7, 78, 132, 0.14);
+    --color-accent-orange: var(--p-gold-deep);
+    --color-accent-orange-glow: rgba(252, 188, 69, 0.22);
+    --color-text-primary: var(--content-primary);
+    --color-text-secondary: var(--content-secondary);
+    --color-text-muted: var(--content-muted);
+    --form-label-color: var(--p-accent);
+    --hero-gradient: linear-gradient(135deg, #fcbc45, #f3c56a);
+    --glass-bg: var(--surface-card);
+    --glass-border: var(--border-subtle);
+    --color-epc-primary: #074e84;
+    --color-epc-secondary: #2380c6;
+    --color-gold: #fcbc45;
+    --color-gold-deep: #e8a020;
+    --color-ink: #05052d;
+    --color-navy: #0a1b33;
+    --color-body: #505e6b;
+    --color-mist: #f3efe4;
+    --color-line: #e4ddd0;
+    --background: 42 33% 94%;
+    --foreground: 240 80% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 80% 10%;
+    --primary: 207 90% 27%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 28% 92%;
+    --secondary-foreground: 240 80% 10%;
+    --muted: 40 28% 92%;
+    --muted-foreground: 207 12% 37%;
+    --accent: 40 90% 90%;
+    --accent-foreground: 207 90% 22%;
+    --border: 38 22% 85%;
+    --input: 38 22% 82%;
+    --ring: 207 90% 27%;
+    --radius: 0.5rem;
+    --workspace-header-offset: 112px;
+    background: var(--surface-canvas);
+    color: var(--content-primary);
+}
+
+.dark .workspace-app {
+    --p-canvas: #071525;
+    --p-surface: #0d1e33;
+    --p-surface-subtle: #12263d;
+    --p-surface-hover: #18304a;
+    --p-ink: #f4f1e8;
+    --p-muted: #b7c2cc;
+    --p-faint: #8b9aaa;
+    --p-line: #24384f;
+    --p-accent: #3ecfc4;
+    --p-accent-strong: #8ee7e0;
+    --p-accent-soft: #12343a;
+    --p-accent-contrast: #071525;
+    --p-gold: #fcbc45;
+    --p-gold-deep: #e8a020;
+    --action-primary: #3ecfc4;
+    --action-primary-hover: #8ee7e0;
+    --action-primary-contrast: #071525;
+    --header-bg: #0a1b33;
+    --sidebar-bg: #07111f;
+    --color-epc-primary: #8ee7e0;
+    --color-epc-secondary: #3ecfc4;
+    --color-ink: #071525;
+    --color-navy: #f4f1e8;
+    --color-body: #b7c2cc;
+    --color-mist: #12263d;
+    --color-line: #24384f;
+    --background: 214 68% 8%;
+    --foreground: 42 33% 94%;
+    --card: 214 48% 12%;
+    --card-foreground: 42 33% 94%;
+    --primary: 175 58% 53%;
+    --primary-foreground: 214 68% 8%;
+    --secondary: 214 40% 16%;
+    --secondary-foreground: 42 33% 94%;
+    --muted: 214 40% 16%;
+    --muted-foreground: 207 14% 72%;
+    --accent: 214 36% 18%;
+    --accent-foreground: 175 58% 70%;
+    --border: 214 28% 24%;
+    --input: 214 28% 26%;
+    --ring: 175 58% 53%;
+    --form-label-color: #8ee7e0;
+}
+
+.workspace-app .app-page {
+    background:
+      linear-gradient(90deg, color-mix(in oklch, var(--p-accent) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in oklch, var(--p-accent) 5%, transparent) 1px, transparent 1px),
+      var(--surface-canvas);
+    background-size: 56px 56px;
+}
+
+.workspace-app .app-page-title,
+.workspace-app .text-h1,
+.workspace-app .text-h2,
+.workspace-app .text-h3,
+.workspace-app .text-h4 {
+    font-family: var(--font-heebo), sans-serif;
+    color: var(--color-epc-primary);
+}
+
+.workspace-app .app-eyebrow,
+.workspace-app .eyebrow {
+    color: var(--color-epc-secondary);
+    letter-spacing: 0.28em;
+}
+
+.workspace-app .app-surface,
+.workspace-app .glass-card {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    background: var(--surface-card);
+    box-shadow: var(--card-shadow);
+}
+
+.workspace-app .app-surface::before,
+.workspace-app .glass-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--p-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 280ms ease-out;
+    pointer-events: none;
+}
+
+.workspace-app .app-surface:hover::before,
+.workspace-app .glass-card:hover::before {
+    transform: scaleX(1);
+}
+
+.workspace-app .app-icon-box {
+    border-color: color-mix(in oklch, var(--p-gold) 45%, var(--border-subtle));
+    background: color-mix(in oklch, var(--p-gold) 22%, var(--surface-card));
+    color: var(--p-accent);
+}
+
+.workspace-app .app-btn-primary {
+    border-radius: 0;
+    border-color: #074e84;
+    background: #074e84;
+    color: #fff;
+    font-family: var(--font-heebo), sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: none;
+}
+
+.workspace-app .app-btn-primary:hover {
+    border-color: #2380c6;
+    background: #2380c6;
+    transform: none;
+}
+
+.workspace-app .app-btn-secondary {
+    border-radius: 0;
+    border: 2px solid var(--p-ink);
+    background: transparent;
+    color: var(--p-ink);
+    font-family: var(--font-heebo), sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.workspace-app .app-btn-secondary:hover {
+    background: var(--p-ink);
+    color: var(--p-gold);
+}
+
+.dark .workspace-app .app-btn-primary {
+    border-color: #3ecfc4;
+    background: #3ecfc4;
+    color: #071525;
+}
+
+.dark .workspace-app .app-btn-primary:hover {
+    border-color: #8ee7e0;
+    background: #8ee7e0;
+}
+
+.dark .workspace-app .app-btn-secondary {
+    border-color: #f4f1e8;
+    color: #f4f1e8;
+}
+
+.dark .workspace-app .app-btn-secondary:hover {
+    background: #f4f1e8;
+    color: #071525;
+}
+
+.workspace-app .app-control {
+    border-radius: 8px;
+    background: var(--surface-card);
+}
+
+.workspace-app .app-control:focus-within,
+.workspace-app .app-control:focus {
+    border-color: var(--p-accent);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--p-gold) 35%, transparent);
+}
+
+.workspace-topbar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: #14232d;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.workspace-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    border-bottom: 1px solid var(--border-subtle);
+    background: color-mix(in oklch, var(--header-bg) 95%, transparent);
+    backdrop-filter: blur(16px);
+}
+
+.workspace-brand-lockup {
+    display: none;
+    border-left: 1px solid var(--border-subtle);
+    padding-left: 12px;
+}
+
+@media (min-width: 640px) {
+    .workspace-brand-lockup {
+        display: block;
+    }
+}
+
+.workspace-brand-name {
+    display: block;
+    font-family: var(--font-heebo), sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: var(--content-primary);
+}
+
+.workspace-brand-name span {
+    color: var(--color-epc-primary);
+}
+
+.workspace-brand-sub {
+    display: block;
+    margin-top: 4px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--content-muted);
+}
+
+.workspace-sidebar {
+    background: var(--sidebar-bg) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.workspace-sidebar .workspace-sidebar-title,
+.workspace-drawer .workspace-sidebar-title {
+    color: #fcbc45;
+}
+
+.workspace-sidebar a,
+.workspace-drawer a {
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.workspace-footer {
+    margin-top: auto;
+    width: 100%;
+    background: #14232d;
+    color: rgba(255, 255, 255, 0.65);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.workspace-footer a:hover {
+    color: #8ee7e0;
+}
+
+.workspace-page-heading {
+    border-left: 4px solid #2380c6;
+    padding-left: 1.15rem;
+    font-family: var(--font-heebo), sans-serif;
+    color: #074e84;
+}
+
+.dark .workspace-page-heading {
+    border-left-color: #3ecfc4;
+    color: #8ee7e0;
+}
+
+.workspace-hero {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: #fcbc45;
+    color: #05052d;
+    box-shadow: none;
+}
+
+.workspace-hero::before {
+    display: none;
+}
+
+.workspace-hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    pointer-events: none;
+    background-image: repeating-linear-gradient(115deg, #05052d 0 2px, transparent 2px 90px);
+}
+
+.workspace-hero h2,
+.workspace-hero p,
+.workspace-hero span {
+    color: inherit;
+}
+
+.workspace-hero .app-btn-primary {
+    border-color: #074e84;
+    background: #074e84;
+    color: #fff;
+}
+
+.workspace-hero .app-btn-secondary {
+    border-color: #05052d;
+    color: #05052d;
+}
+
+.workspace-hero .app-btn-secondary:hover {
+    background: #05052d;
+    color: #fcbc45;
+}
+
+.workspace-stat-card {
+    border-left: 3px solid #fcbc45;
+}
+
+@media (max-width: 767px) {
+    .workspace-app {
+        --workspace-header-offset: 68px;
+    }
+}

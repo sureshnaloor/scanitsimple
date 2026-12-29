@@ -8,7 +8,7 @@ interface DashboardShellProps {
 
 export function DashboardShell({ children }: DashboardShellProps) {
   return (
-    <div className="app-page flex min-h-[calc(100dvh-68px)] flex-col">
+    <div className="app-page flex min-h-[calc(100dvh-var(--workspace-header-offset,112px))] flex-col">
       <div className="flex-1">{children}</div>
     </div>
   );

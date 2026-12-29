@@ -77,14 +77,14 @@ export default function SidebarNavContent({
                 {Icon && (
                   <span
                     className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-slate transition-colors duration-150 group-hover:bg-accent-teal/10',
-                      isActive && 'bg-accent-teal/10'
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors duration-150 group-hover:bg-[#fcbc45]/15',
+                      isActive && 'bg-[#fcbc45]/20'
                     )}
                   >
                     <Icon
                       className={cn(
                         'h-4 w-4',
-                        isActive ? 'text-accent-teal' : 'text-text-muted group-hover:text-accent-teal'
+                        isActive ? 'text-[#fcbc45]' : 'text-white/45 group-hover:text-[#fcbc45]'
                       )}
                     />
                   </span>
